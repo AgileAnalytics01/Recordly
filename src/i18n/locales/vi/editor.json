@@ -79,7 +79,14 @@
 		"playPreview": "Phát video xem trước",
 		"title": "Tiêu đề",
 		"checkSignIn": "Kiểm tra đăng nhập",
-		"sessionRejected": "Không xác minh được phiên Cloud. Hãy đăng nhập lại để chia sẻ."
+		"sessionRejected": "Không xác minh được phiên Cloud. Hãy đăng nhập lại để chia sẻ.",
+		"importTakesAWhile": "Với dự án dài, việc này có thể mất một đến hai phút. Hãy giữ Recordly mở.",
+		"importStep": {
+			"current": "Bước 1/4: Đang chuẩn bị video hiện có…",
+			"added": "Bước 2/4: Đang chuẩn bị đoạn quay mới…",
+			"combine": "Bước 3/4: Đang ghép các đoạn và âm thanh…",
+			"webcam": "Bước 4/4: Đang căn chỉnh webcam…"
+		}
 	},
 	"library": {
 		"videos": "Video"

@@ -79,7 +79,14 @@
 		"playPreview": "Lire l’aperçu de la vidéo",
 		"title": "Titre",
 		"checkSignIn": "Vérifier la connexion",
-		"sessionRejected": "Votre session cloud n’a pas pu être vérifiée. Reconnectez-vous pour partager."
+		"sessionRejected": "Votre session cloud n’a pas pu être vérifiée. Reconnectez-vous pour partager.",
+		"importTakesAWhile": "Pour les projets longs, cela peut prendre une ou deux minutes. Laissez Recordly ouvert.",
+		"importStep": {
+			"current": "Étape 1 sur 4 : préparation de la vidéo existante…",
+			"added": "Étape 2 sur 4 : préparation de la nouvelle prise…",
+			"combine": "Étape 3 sur 4 : assemblage des clips et de l’audio…",
+			"webcam": "Étape 4 sur 4 : alignement de la webcam…"
+		}
 	},
 	"library": {
 		"videos": "Vidéos"

@@ -142,6 +142,7 @@ export function EditorShell(props: Props) {
 		// render. Wait for the new timeline before capturing its unedited baseline.
 		!project.loading && ui.isPreviewReady && ui.duration > 0 && ui.clipInitializedRef.current,
 	);
+	const library = useRecordingLibrary(project, timeline, ui, appearance);
 	useAutoApplyZooms({
 		enabled: appearance.autoApplyFreshRecordingAutoZooms,
 		sourcePath: project.videoSourcePath,
@@ -154,12 +155,12 @@ export function EditorShell(props: Props) {
 		recordingZoomMarkers: editing.cursor.recordingZoomMarkers,
 		cursorTelemetrySourcePath: timeline.cursorTelemetrySourcePath,
 		onZoomSuggested: editing.zoomCommands.handleZoomSuggested,
+		appendedClip: library.appendedClip,
 	});
 	const openDashboard = (section: "projects" | "settings" = "projects") => {
 		setDashboardInitialSection(section);
 		void projectController.openActions.handleOpenProjectBrowser();
 	};
-	const library = useRecordingLibrary(project, timeline, ui, appearance);
 	useAppendPendingRecording({
 		project,
 		library,
@@ -601,7 +602,12 @@ export function EditorShell(props: Props) {
 							<div className="rounded-xl border border-separator bg-background p-6 text-center">
 								<p className="font-medium">{t("editor.cloud.addingVideo")}</p>
 								<p className="mt-2 text-sm text-muted-foreground">
-									{t("editor.cloud.preparingFootage")}
+									{library.importStep
+										? t(`editor.cloud.importStep.${library.importStep}`)
+										: t("editor.cloud.preparingFootage")}
+								</p>
+								<p className="mt-1 max-w-xs text-xs text-muted-foreground">
+									{t("editor.cloud.importTakesAWhile")}
 								</p>
 								<Button
 									className="mt-4"

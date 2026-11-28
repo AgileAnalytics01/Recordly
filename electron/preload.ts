@@ -1005,6 +1005,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	finishRecordingImport: (keepPath: string, commit?: boolean) =>
 		invokeWithDiagnostics("finish-recording-import", keepPath, commit),
 	cancelRecordingImport: () => ipcRenderer.invoke("cancel-recording-import"),
+	onRecordingImportProgress: (
+		callback: (step: "current" | "added" | "combine" | "webcam") => void,
+	) => {
+		const listener = (
+			_event: Electron.IpcRendererEvent,
+			step: "current" | "added" | "combine" | "webcam",
+		) => callback(step);
+		ipcRenderer.on("recording-import-progress", listener);
+		return () => ipcRenderer.removeListener("recording-import-progress", listener);
+	},
 	cacheProjectThumbnail: (projectPath: string, revision: string, dataUrl: string) =>
 		ipcRenderer.invoke("cache-project-thumbnail", projectPath, revision, dataUrl),
 	getProjectPreview: (projectPath: string) =>

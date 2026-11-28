@@ -1,5 +1,5 @@
-import { expect, it, vi } from "vitest";
-import { applyAutomaticZooms } from "./useAutoApplyZooms";
+import { describe, expect, it, vi } from "vitest";
+import { applyAppendedClipZooms, applyAutomaticZooms } from "./useAutoApplyZooms";
 
 type Input = Parameters<typeof applyAutomaticZooms>[0];
 function input(patch: Partial<Input> = {}): Input {
@@ -95,4 +95,64 @@ it("preserves imported sequences and clip edits made while cursor data was loadi
 		expect(applyAutomaticZooms(params)).toBe(true);
 		expect(params.onZoomSuggested).not.toHaveBeenCalled();
 	}
+});
+
+describe("zooms for an appended clip", () => {
+	const telemetry = [
+		{ timeMs: 0, cx: 0.5, cy: 0.5, interactionType: "move" as const },
+		{ timeMs: 3000, cx: 0.4, cy: 0.4, interactionType: "click" as const },
+		{ timeMs: 3080, cx: 0.4, cy: 0.4, interactionType: "mouseup" as const },
+		// Source time 9000 lies in the appended take (source 6000-12000).
+		{ timeMs: 9000, cx: 0.6, cy: 0.6, interactionType: "click" as const },
+		{ timeMs: 9080, cx: 0.6, cy: 0.6, interactionType: "mouseup" as const },
+		{ timeMs: 12000, cx: 0.5, cy: 0.5, interactionType: "move" as const },
+	];
+	function appended(patch: Partial<Input> = {}): Input {
+		return input({
+			sourcePath: "sequence.mp4",
+			cursorTelemetrySourcePath: "sequence.mp4",
+			totalMs: 12000,
+			isSavedProject: true,
+			clipRegions: [
+				{ id: "first", startMs: 0, endMs: 6000, sourceStartMs: 0, speed: 1 },
+				{ id: "take", startMs: 6000, endMs: 12000, sourceStartMs: 6000, speed: 1 },
+			],
+			zoomRegions: [{ id: "existing", startMs: 2500, endMs: 4000 } as never],
+			cursorTelemetry: telemetry,
+			appendedClip: { sourcePath: "sequence.mp4", clipIds: ["take"] },
+			...patch,
+		});
+	}
+
+	it("adds zooms only inside the new clip and keeps existing zooms", () => {
+		const params = appended();
+		expect(applyAppendedClipZooms(params)).toBe(true);
+		expect(params.onZoomSuggested).toHaveBeenCalledOnce();
+		const [span] = vi.mocked(params.onZoomSuggested).mock.calls[0];
+		expect(span.start).toBeGreaterThanOrEqual(6000);
+		expect(span.end).toBeLessThanOrEqual(12000);
+	});
+
+	it("waits for the combined media and its cursor data", () => {
+		for (const patch of [
+			{ ready: false },
+			{ sourcePath: "previous.mp4" },
+			{ cursorTelemetrySourcePath: "previous.mp4" },
+		]) {
+			const params = appended(patch);
+			expect(applyAppendedClipZooms(params)).toBe(false);
+			expect(params.onZoomSuggested).not.toHaveBeenCalled();
+		}
+	});
+
+	it("adds nothing when automatic zooms are off or the clip was removed", () => {
+		for (const patch of [
+			{ enabled: false },
+			{ appendedClip: { sourcePath: "sequence.mp4", clipIds: ["gone"] } },
+		]) {
+			const params = appended(patch);
+			expect(applyAppendedClipZooms(params)).toBe(true);
+			expect(params.onZoomSuggested).not.toHaveBeenCalled();
+		}
+	});
 });

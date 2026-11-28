@@ -79,7 +79,14 @@
 		"playPreview": "播放视频预览",
 		"title": "标题",
 		"checkSignIn": "检查登录状态",
-		"sessionRejected": "无法验证您的云端会话。请重新登录后分享。"
+		"sessionRejected": "无法验证您的云端会话。请重新登录后分享。",
+		"importTakesAWhile": "较长的项目可能需要一两分钟，请保持 Recordly 打开。",
+		"importStep": {
+			"current": "第 1/4 步：正在准备现有视频…",
+			"added": "第 2/4 步：正在准备新录制…",
+			"combine": "第 3/4 步：正在合并片段和音频…",
+			"webcam": "第 4/4 步：正在对齐摄像头…"
+		}
 	},
 	"library": {
 		"videos": "视频"

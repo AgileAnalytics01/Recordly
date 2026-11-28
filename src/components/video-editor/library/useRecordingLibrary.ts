@@ -3,11 +3,14 @@ import { toast } from "@/components/ui/toast";
 import { useScopedT } from "@/contexts/I18nContext";
 import type { RecordingLibraryEntry } from "@/types/recordingLibrary";
 import { packClipSequence, rippleRegionAnchors, rippleRegions } from "../clipSequence";
+import type { AppendedClip } from "../hooks/useAutoApplyZooms";
 import type { useAppearanceState } from "../state/useAppearanceState";
 import type { useEditorUiState } from "../state/useEditorUiState";
 import type { useProjectState } from "../state/useProjectState";
 import type { useTimelineState } from "../state/useTimelineState";
 import { sortClipRegions } from "../types";
+
+export type RecordingImportStep = "current" | "added" | "combine" | "webcam";
 
 export function useRecordingLibrary(
 	project: ReturnType<typeof useProjectState>,
@@ -110,6 +113,8 @@ export function useRecordingLibrary(
 		}
 	};
 	const [importing, setImporting] = useState(false);
+	const [appendedClip, setAppendedClip] = useState<AppendedClip | null>(null);
+	const [importStep, setImportStep] = useState<RecordingImportStep | null>(null);
 	const cancelled = useRef(false);
 	const [cancelling, setCancelling] = useState(false);
 	const cancelImport = async () => {
@@ -134,6 +139,8 @@ export function useRecordingLibrary(
 		cancelled.current = false;
 		setCancelling(false);
 		setImporting(true);
+		setImportStep(null);
+		const stopStepListener = window.electronAPI.onRecordingImportProgress?.(setImportStep);
 		initial.ui.videoPlaybackRef.current?.pause();
 		initial.ui.setIsPlaying(false);
 		try {
@@ -144,6 +151,7 @@ export function useRecordingLibrary(
 			let sourcePath = source;
 			let insertAt = Math.min(before.length, Math.max(0, index ?? before.length));
 			let id = "";
+			const addedIds: string[] = [];
 			let completed = 0;
 			for (const path of [...new Set(typeof paths === "string" ? [paths] : paths)]) {
 				if (cancelled.current) break;
@@ -158,6 +166,7 @@ export function useRecordingLibrary(
 				sourcePath = media.path;
 				if (media.webcam) webcam = { ...webcam, ...media.webcam, enabled: true };
 				id = `clip-${initial.ui.nextClipIdRef.current++}`;
+				addedIds.push(id);
 				const next = sequence.map((clip) => ({
 					...clip,
 					sourceMinMs: clip.sourceMinMs ?? 0,
@@ -205,6 +214,7 @@ export function useRecordingLibrary(
 					enabled: true,
 				}));
 			project.setVideoSourcePath(media.path);
+			setAppendedClip({ sourcePath: media.path, clipIds: addedIds });
 			retainedSource = media.path;
 			project.setVideoPath(media.url);
 			ui.setIsPreviewReady(false);
@@ -234,8 +244,10 @@ export function useRecordingLibrary(
 			} catch (error) {
 				console.warn("Could not clean up temporary imports", error);
 			}
+			stopStepListener?.();
 			lock.current = false;
 			setImporting(false);
+			setImportStep(null);
 			setCancelling(false);
 		}
 	};
@@ -279,6 +291,8 @@ export function useRecordingLibrary(
 		undo,
 		canUndo: removed.length > 0,
 		importing,
+		importStep,
+		appendedClip,
 		cancelling,
 		cancelImport,
 		addToTimeline,

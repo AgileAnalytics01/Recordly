@@ -79,7 +79,14 @@
 		"playPreview": "Videovoorbeeld afspelen",
 		"title": "Titel",
 		"checkSignIn": "Aanmelding controleren",
-		"sessionRejected": "Je cloudsessie kon niet worden gecontroleerd. Meld je opnieuw aan om te delen."
+		"sessionRejected": "Je cloudsessie kon niet worden gecontroleerd. Meld je opnieuw aan om te delen.",
+		"importTakesAWhile": "Bij langere projecten kan dit een à twee minuten duren. Laat Recordly open.",
+		"importStep": {
+			"current": "Stap 1 van 4: bestaande video voorbereiden…",
+			"added": "Stap 2 van 4: nieuwe opname voorbereiden…",
+			"combine": "Stap 3 van 4: clips en audio samenvoegen…",
+			"webcam": "Stap 4 van 4: webcam uitlijnen…"
+		}
 	},
 	"library": {
 		"videos": "Video’s"

@@ -79,7 +79,14 @@
 		"playPreview": "Riproduci anteprima del video",
 		"title": "Titolo",
 		"checkSignIn": "Verifica accesso",
-		"sessionRejected": "Impossibile verificare la sessione cloud. Accedi di nuovo per condividere."
+		"sessionRejected": "Impossibile verificare la sessione cloud. Accedi di nuovo per condividere.",
+		"importTakesAWhile": "Per i progetti più lunghi può richiedere uno o due minuti. Tieni Recordly aperto.",
+		"importStep": {
+			"current": "Passo 1 di 4: preparazione del video esistente…",
+			"added": "Passo 2 di 4: preparazione della nuova ripresa…",
+			"combine": "Passo 3 di 4: unione di clip e audio…",
+			"webcam": "Passo 4 di 4: allineamento della webcam…"
+		}
 	},
 	"library": {
 		"videos": "Video"

@@ -15,6 +15,7 @@ import { rememberApprovedLocalReadPath, resolveApprovedLocalMediaPath } from "..
 import { getRecordingsDir, getTelemetryPathForVideo } from "../utils";
 import { getCompanionAudioStartDelayMs, getUsableCompanionAudioCandidates } from "./diagnostics";
 import { listRecordings } from "./library";
+import { SEQUENCE_X264_ARGS } from "./sequenceEncoding";
 import { isLibrarySequenceSource } from "./sequenceSource";
 import { composeSequenceWebcam, sequenceWebcamOutputs } from "./sequenceWebcam";
 
@@ -93,10 +94,12 @@ async function normalize(
 		"-c:v",
 		copyVideo ? "copy" : "libx264",
 	);
-	if (!copyVideo) args.push("-preset", "fast", "-crf", "18");
+	if (!copyVideo) args.push(...SEQUENCE_X264_ARGS);
 	args.push("-c:a", "pcm_s16le", "-t", String(meta.duration), out);
 	await ffmpeg(args, signal);
 }
+
+export type RecordingImportStep = "current" | "added" | "combine" | "webcam";
 
 /** The editor and export share one immutable source, with stable offsets across imports. */
 export async function importRecording(
@@ -104,6 +107,7 @@ export async function importRecording(
 	recordingPath: string,
 	currentWebcam?: RecordingWebcamSource,
 	signal?: AbortSignal,
+	onStep?: (step: RecordingImportStep) => void,
 ): Promise<RecordingImportResult> {
 	const entry = (await listRecordings()).find((entry) => entry.path === recordingPath);
 	const added = entry?.path ?? (await resolveApprovedLocalMediaPath(recordingPath));
@@ -130,8 +134,11 @@ export async function importRecording(
 		const normalizedNew = path.join(work, "new.mkv");
 		// Only our own normalized source format may be copied across appends.
 		const copyVideo = isLibrarySequenceSource(current);
+		onStep?.("current");
 		await normalize(current, normalizedBase, format, copyVideo, signal);
+		onStep?.("added");
 		await normalize(added, normalizedNew, format, false, signal, Boolean(entry));
+		onStep?.("combine");
 		const baseMeta = await probe(normalizedBase, signal);
 		const newMeta = await probe(normalizedNew, signal);
 		await fs.writeFile(path.join(work, "list.txt"), "file 'base.mkv'\nfile 'new.mkv'\n");
@@ -218,6 +225,7 @@ export async function importRecording(
 			);
 		}
 		await writeCursorTelemetry(output, samples);
+		onStep?.("webcam");
 		const webcam = await composeSequenceWebcam(
 			current,
 			entry ? added : null,

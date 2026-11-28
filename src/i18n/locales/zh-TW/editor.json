@@ -79,7 +79,14 @@
 		"playPreview": "播放影片預覽",
 		"title": "標題",
 		"checkSignIn": "檢查登入狀態",
-		"sessionRejected": "無法驗證您的雲端工作階段。請重新登入後分享。"
+		"sessionRejected": "無法驗證您的雲端工作階段。請重新登入後分享。",
+		"importTakesAWhile": "較長的專案可能需要一兩分鐘，請保持 Recordly 開啟。",
+		"importStep": {
+			"current": "第 1/4 步：正在準備現有影片…",
+			"added": "第 2/4 步：正在準備新錄製…",
+			"combine": "第 3/4 步：正在合併片段與音訊…",
+			"webcam": "第 4/4 步：正在對齊網路攝影機…"
+		}
 	},
 	"library": {
 		"videos": "影片"
