@@ -15,5 +15,19 @@
 		"deleteSelectedAlt": "Elimina selezionato (alt)",
 		"panTimeline": "Sposta timeline",
 		"zoomTimeline": "Zoom timeline"
+	},
+	"recording": {
+		"title": "Registrazione (funziona in qualsiasi app)",
+		"pauseResume": "Metti in pausa / riprendi la registrazione",
+		"pauseResumeHint": "Funziona anche mentre usi altre app. Includi Ctrl/Cmd o Alt/Opzione, oppure usa un tasto funzione.",
+		"zoomMarker": "Segna un punto di zoom",
+		"pressKeys": "Premi i tasti…",
+		"off": "Disattivato",
+		"change": "Cambia la scorciatoia di pausa, attualmente {{binding}}",
+		"turnOff": "Disattiva",
+		"reset": "Ripristina",
+		"saved": "Scorciatoia di pausa impostata su {{binding}}",
+		"disabled": "Scorciatoia di pausa disattivata",
+		"unsupportedKey": "Usa una lettera, un numero, un tasto funzione, Spazio o una freccia."
 	}
 }
