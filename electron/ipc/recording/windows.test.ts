@@ -239,8 +239,18 @@ it("records an unexpected helper exit before attempting to recover its recording
 
 describe("native Windows window capture", () => {
 	it("uses a capture item for the selected window", () => {
-		expect(windowsCaptureSource).toContain("interop->CreateForWindow(");
-		expect(windowsCaptureSource).not.toContain("MonitorFromWindow(");
+		const windowInit = functionBody("bool WgcSession::initialize(HWND hwnd");
+		expect(windowInit).toContain("interop->CreateForWindow(");
+		expect(windowInit).not.toContain("MonitorFromWindow(");
+		expect(windowInit).not.toContain("CreateForMonitor(");
+	});
+
+	it("only looks at the window's monitor to copy open popups into the window frame", () => {
+		const outsidePopupCapture = windowsCaptureSource.replace(
+			functionBody("void WgcSession::updatePopupCapture("),
+			"",
+		);
+		expect(outsidePopupCapture).not.toContain("MonitorFromWindow(");
 	});
 
 	it("recreates the frame pool for the captured window size", () => {
@@ -258,3 +268,11 @@ describe("native Windows window capture", () => {
 		expect(windowsCaptureMain.slice(captureClosed)).toContain("encoder.drain();");
 	});
 });
+
+/** The source of one C++ function in wgc_session.cpp, from its signature to its closing brace. */
+function functionBody(signature: string) {
+	const start = windowsCaptureSource.indexOf(signature);
+	expect(start).toBeGreaterThanOrEqual(0);
+	const end = windowsCaptureSource.indexOf("\n}\n", start);
+	return windowsCaptureSource.slice(start, end);
+}
