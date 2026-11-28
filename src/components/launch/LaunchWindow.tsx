@@ -72,6 +72,7 @@ function LaunchWindowContent() {
 		microphoneEnabled,
 		setMicrophoneEnabled,
 		microphoneDeviceId,
+		recordingMicrophoneDeviceId,
 		setMicrophoneDeviceId,
 		systemAudioEnabled,
 		setSystemAudioEnabled,
@@ -348,6 +349,8 @@ function LaunchWindowContent() {
 			busy={restarting || discarding}
 			paused={paused}
 			elapsed={elapsed}
+			microphoneEnabled={microphoneEnabled}
+			microphoneDeviceId={recordingMicrophoneDeviceId}
 			onPauseResume={paused ? resumeRecording : pauseRecording}
 			onStopRecording={toggleRecording}
 			onCancelRecording={async () => {
