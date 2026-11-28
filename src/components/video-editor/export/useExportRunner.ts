@@ -78,6 +78,43 @@ export function useExportRunner(input: ExportRunnerInput) {
 				return;
 			}
 
+			// Ask where to save before rendering: a long export must not end on a
+			// save dialog the user never sees while the app is in the background.
+			let chosenOutputPath: string | null = null;
+			if (
+				options?.destination !== "share" &&
+				!smokeExportConfig.enabled &&
+				window.electronAPI.chooseExportOutputPath
+			) {
+				diagnostics.stage("choose-output-path");
+				const sidecarFormat =
+					settings.format === "mp4" &&
+					settings.includeCaptionSidecar &&
+					canExportCaptionFiles(billingRef.current)
+						? runInput.captionSidecarPayload?.format
+						: undefined;
+				const choice = await window.electronAPI
+					.chooseExportOutputPath(
+						getExportFileName(runInput.projectName, settings.format),
+						sidecarFormat,
+					)
+					.catch((error: unknown) => ({
+						canceled: false,
+						path: undefined,
+						error: String(error),
+					}));
+				if (choice.path) {
+					chosenOutputPath = choice.path;
+				} else if (choice.canceled && !choice.error) {
+					diagnostics.block("save-location-canceled");
+					diagnostics.complete(false);
+					return;
+				} else {
+					// The dialog itself failed: fall back to asking after rendering.
+					console.warn("Could not choose the export location first", choice.error);
+				}
+			}
+
 			if (runInput.exportSession.exportIdentityRef)
 				runInput.exportSession.exportIdentityRef.current = exportIdentity;
 
@@ -109,14 +146,19 @@ export function useExportRunner(input: ExportRunnerInput) {
 					canExportCaptionFiles(billingRef.current)
 						? runInput.captionSidecarPayload?.format
 						: undefined;
-				void window.electronAPI
-					.suggestExportFileName?.(fileName, sidecarFormat)
-					.then((suggested) => {
-						if (suggested && !exportWasCancelled()) {
-							exportSession.setSuggestedFileName(suggested);
-						}
-					})
-					.catch(() => undefined);
+				if (chosenOutputPath)
+					exportSession.setSuggestedFileName(
+						chosenOutputPath.split(/[\\/]/).pop() || fileName,
+					);
+				else
+					void window.electronAPI
+						.suggestExportFileName?.(fileName, sidecarFormat)
+						.then((suggested) => {
+							if (suggested && !exportWasCancelled()) {
+								exportSession.setSuggestedFileName(suggested);
+							}
+						})
+						.catch(() => undefined);
 			}
 			const smokeExportStartedAt = smokeExportConfig.enabled ? performance.now() : null;
 
@@ -157,6 +199,7 @@ export function useExportRunner(input: ExportRunnerInput) {
 					smokeProgressSamples,
 					exportWasCancelled,
 					discardCancelledTemp,
+					outputPath: chosenOutputPath,
 					recordSuccessfulExport: () => recordSuccessfulExport(exportIdentity),
 				};
 				const outcome =

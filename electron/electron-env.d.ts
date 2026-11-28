@@ -810,6 +810,11 @@ interface Window {
 			fileName: string,
 			sidecarFormat?: "srt" | "vtt" | "both",
 		) => Promise<string | null>;
+		chooseExportOutputPath?: (
+			fileName: string,
+			sidecarFormat?: "srt" | "vtt" | "both",
+		) => Promise<{ canceled: boolean; path?: string; error?: string }>;
+		notifyExportFinished?: (savedPath?: string) => Promise<void>;
 		saveExportedVideo: (
 			videoData: ArrayBuffer,
 			fileName: string,

@@ -98,5 +98,7 @@
 	"replacementRecording": "Gravação",
 	"relinkRecordingInvalid": "Escolha uma gravação de vídeo que possa ser lida.",
 	"relinkRecordingTooShort": "Esta gravação é curta demais para as edições salvas.",
-	"relinkProjectChanged": "O projeto foi alterado durante a busca pela gravação. Tente novamente."
+	"relinkProjectChanged": "O projeto foi alterado durante a busca pela gravação. Tente novamente.",
+	"exportFinishedTitle": "Exportação concluída",
+	"exportFinishedBody": "Seu vídeo está pronto."
 }

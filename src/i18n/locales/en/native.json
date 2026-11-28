@@ -98,5 +98,7 @@
 	"replacementRecording": "Recording",
 	"relinkRecordingInvalid": "Choose a readable video recording.",
 	"relinkRecordingTooShort": "This recording is too short for the saved edits.",
-	"relinkProjectChanged": "The project changed while locating its recording. Try again."
+	"relinkProjectChanged": "The project changed while locating its recording. Try again.",
+	"exportFinishedTitle": "Export finished",
+	"exportFinishedBody": "Your video is ready."
 }

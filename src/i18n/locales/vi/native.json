@@ -98,5 +98,7 @@
 	"replacementRecording": "Bản ghi",
 	"relinkRecordingInvalid": "Chọn một tệp ghi hình có thể đọc được.",
 	"relinkRecordingTooShort": "Bản ghi này quá ngắn so với các chỉnh sửa đã lưu.",
-	"relinkProjectChanged": "Dự án đã thay đổi trong lúc tìm bản ghi. Hãy thử lại."
+	"relinkProjectChanged": "Dự án đã thay đổi trong lúc tìm bản ghi. Hãy thử lại.",
+	"exportFinishedTitle": "Đã xuất xong",
+	"exportFinishedBody": "Video của bạn đã sẵn sàng."
 }

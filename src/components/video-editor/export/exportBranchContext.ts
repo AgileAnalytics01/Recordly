@@ -19,6 +19,8 @@ export interface ExportBranchContext {
 	smokeProgressSamples: ReturnType<typeof createSmokeExportProgressSampler>["samples"];
 	exportWasCancelled: () => boolean;
 	discardCancelledTemp: (pending: PendingExportSave) => Promise<void>;
+	/** Destination chosen before rendering; null asks with a save dialog afterwards. */
+	outputPath?: string | null;
 	recordSuccessfulExport: () => void;
 }
 export type ExportBranchOutcome = { exit: false } | { exit: true; path?: string };

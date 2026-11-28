@@ -135,7 +135,9 @@ export async function runGifExport(context: ExportBranchContext): Promise<Export
 		const { saveResult, pendingSave } = await saveExportBlob(
 			exportBlob,
 			fileName,
-			smokeExportConfig.enabled ? smokeExportConfig.outputPath : null,
+			smokeExportConfig.enabled
+				? smokeExportConfig.outputPath || null
+				: (context.outputPath ?? null),
 			undefined,
 			diagnostics,
 		);
@@ -163,6 +165,10 @@ export async function runGifExport(context: ExportBranchContext): Promise<Export
 			}
 			recordSuccessfulExport();
 			setExportedFilePath(saveResult.path);
+			if (typeof window !== "undefined")
+				void window.electronAPI
+					?.notifyExportFinished?.(saveResult.path)
+					?.catch(() => undefined);
 			if (smokeExportConfig.enabled) {
 				window.close();
 				return { exit: true };

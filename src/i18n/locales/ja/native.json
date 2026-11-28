@@ -98,5 +98,7 @@
 	"replacementRecording": "録画",
 	"relinkRecordingInvalid": "読み取り可能な録画ファイルを選択してください。",
 	"relinkRecordingTooShort": "この録画は保存された編集内容に対して短すぎます。",
-	"relinkProjectChanged": "録画を探している間にプロジェクトが変更されました。もう一度お試しください。"
+	"relinkProjectChanged": "録画を探している間にプロジェクトが変更されました。もう一度お試しください。",
+	"exportFinishedTitle": "書き出しが完了しました",
+	"exportFinishedBody": "動画の準備ができました。"
 }

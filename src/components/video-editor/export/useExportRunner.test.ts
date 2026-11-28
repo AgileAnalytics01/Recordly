@@ -110,3 +110,66 @@ describe("export preview recovery", () => {
 		expect(exportSession.setIsExporting).not.toHaveBeenCalledWith(false);
 	});
 });
+
+describe("save location chosen before rendering", () => {
+	function download(choose: () => Promise<{ canceled: boolean; path?: string; error?: string }>) {
+		const chooseExportOutputPath = vi.fn(choose);
+		vi.stubGlobal("window", {
+			electronAPI: { chooseExportOutputPath, suggestExportFileName: vi.fn(async () => null) },
+		});
+		const { exportSession, videoPlaybackRef } = setup(false);
+		const session = { ...exportSession, setSuggestedFileName: vi.fn() };
+		const runner = useExportRunner({
+			videoPath: "/recording.mp4",
+			videoPlaybackRef,
+			appearance: { shadowIntensity: 0 },
+			smokeExportConfig: { enabled: false },
+			exportSession: session,
+			projectName: "Walkthrough",
+		} as unknown as Parameters<typeof useExportRunner>[0]);
+		return {
+			chooseExportOutputPath,
+			session,
+			run: () => runner.handleExport({ format: "mp4" } as never),
+		};
+	}
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("asks for the destination first and renders straight to it", async () => {
+		vi.mocked(runMp4Export).mockImplementation(async () => {
+			expect(chooseExportOutputPath).toHaveBeenCalledOnce();
+			return { exit: false };
+		});
+		const { chooseExportOutputPath, session, run } = download(async () => ({
+			canceled: false,
+			path: "/videos/Final cut.mp4",
+		}));
+
+		await run();
+		expect(chooseExportOutputPath).toHaveBeenCalledWith("Walkthrough.mp4", undefined);
+		expect(runMp4Export).toHaveBeenCalledWith(
+			expect.objectContaining({ outputPath: "/videos/Final cut.mp4" }),
+		);
+		expect(session.setSuggestedFileName).toHaveBeenLastCalledWith("Final cut.mp4");
+	});
+
+	it("does not render when the save dialog is cancelled", async () => {
+		const { session, run } = download(async () => ({ canceled: true }));
+
+		await run();
+		expect(runMp4Export).not.toHaveBeenCalled();
+		expect(session.setIsExporting).not.toHaveBeenCalled();
+	});
+
+	it("still exports, asking afterwards, when the dialog cannot open", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		vi.mocked(runMp4Export).mockResolvedValue({ exit: false });
+		const { run } = download(async () => {
+			throw new Error("dialog unavailable");
+		});
+
+		await run();
+		expect(runMp4Export).toHaveBeenCalledWith(expect.objectContaining({ outputPath: null }));
+	});
+});
