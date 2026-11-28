@@ -15,5 +15,19 @@
 		"deleteSelectedAlt": "Ausgewählte löschen (Alt)",
 		"panTimeline": "Zeitleiste verschieben",
 		"zoomTimeline": "Zeitleiste zoomen"
+	},
+	"recording": {
+		"title": "Aufnahme (funktioniert in jeder App)",
+		"pauseResume": "Aufnahme pausieren / fortsetzen",
+		"pauseResumeHint": "Funktioniert auch, während du in anderen Apps bist. Verwende Strg/Cmd oder Alt/Option oder eine Funktionstaste.",
+		"zoomMarker": "Zoompunkt markieren",
+		"pressKeys": "Tasten drücken…",
+		"off": "Aus",
+		"change": "Pausen-Tastenkürzel ändern, derzeit {{binding}}",
+		"turnOff": "Ausschalten",
+		"reset": "Zurücksetzen",
+		"saved": "Pausen-Tastenkürzel auf {{binding}} gesetzt",
+		"disabled": "Pausen-Tastenkürzel ausgeschaltet",
+		"unsupportedKey": "Verwende einen Buchstaben, eine Zahl, eine Funktionstaste, die Leertaste oder eine Pfeiltaste."
 	}
 }
