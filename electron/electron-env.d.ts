@@ -990,6 +990,9 @@ interface Window {
 			commit?: boolean,
 		) => Promise<{ success: boolean; error?: string }>;
 		cancelRecordingImport: () => Promise<{ success: boolean }>;
+		onRecordingImportProgress?: (
+			callback: (step: "current" | "added" | "combine" | "webcam") => void,
+		) => () => void;
 		cacheProjectThumbnail: (
 			projectPath: string,
 			revision: string,

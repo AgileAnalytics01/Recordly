@@ -7,6 +7,8 @@ import { getFfmpegBinaryPath } from "../ffmpeg/binary";
 import { probeNativeVideoMetadata } from "../ffmpeg/metadata";
 import { rememberApprovedLocalReadPath, resolveApprovedLocalMediaPath } from "../project/manager";
 import { persistRecordingSessionManifest, resolveRecordingSession } from "../project/session";
+import { SEQUENCE_X264_ARGS } from "./sequenceEncoding";
+import { isLibrarySequenceSource } from "./sequenceSource";
 
 const run = promisify(execFile);
 type Range = { startMs: number; endMs: number };
@@ -35,6 +37,14 @@ async function ffmpeg(args: string[], signal?: AbortSignal) {
 		await getFfmpegBinaryPath(),
 		["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...args],
 		{ signal, timeout: 60 * 60 * 1000, maxBuffer: 1024 * 1024 },
+	);
+}
+
+/** True when `webcamPath` is the webcam track an earlier append composed for `video`. */
+function isComposedSequenceWebcam(video: string, webcamPath: string) {
+	return (
+		isLibrarySequenceSource(video) &&
+		path.resolve(webcamPath) === path.resolve(sequenceWebcamOutputs(video)[0])
 	);
 }
 
@@ -68,6 +78,8 @@ export async function composeSequenceWebcam(
 	] as const) {
 		const duration = durationMs / 1000;
 		const args: string[] = [];
+		let reuse = false;
+		const target = path.join(work, `webcam-${index}.mp4`);
 		let filter = `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p`;
 		if (source?.sourcePath) {
 			const info = await probeNativeVideoMetadata(
@@ -76,6 +88,14 @@ export async function composeSequenceWebcam(
 				signal,
 			);
 			const delayMs = Number.isFinite(source.timeOffsetMs) ? source.timeOffsetMs : 0;
+			reuse =
+				index === 0 &&
+				delayMs === 0 &&
+				isComposedSequenceWebcam(current, source.sourcePath) &&
+				info.width === width &&
+				info.height === height &&
+				Math.abs(info.frameRate - 30) < 0.01 &&
+				Math.abs(info.duration - duration) < 0.1;
 			args.push("-i", source.sourcePath);
 			filter = `trim=start=${Math.max(0, -delayMs) / 1000},setpts=PTS-STARTPTS,${filter},tpad=start_mode=add:start_duration=${Math.max(0, delayMs) / 1000}:stop_mode=add:stop_duration=${duration},trim=duration=${duration}`;
 			const active = source.visibleRanges ?? [
@@ -94,6 +114,12 @@ export async function composeSequenceWebcam(
 		} else {
 			args.push("-f", "lavfi", "-i", `color=c=black:s=${width}x${height}:r=30:d=${duration}`);
 		}
+		if (reuse && source?.sourcePath) {
+			// The project's webcam track was already composed by an earlier append
+			// with identical settings: copy it rather than encoding it again.
+			await fs.copyFile(source.sourcePath, target);
+			continue;
+		}
 		await ffmpeg(
 			[
 				...args,
@@ -104,11 +130,8 @@ export async function composeSequenceWebcam(
 				String(duration),
 				"-c:v",
 				"libx264",
-				"-preset",
-				"fast",
-				"-crf",
-				"18",
-				path.join(work, `webcam-${index}.mp4`),
+				...SEQUENCE_X264_ARGS,
+				target,
 			],
 			signal,
 		);

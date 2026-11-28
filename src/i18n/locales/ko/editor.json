@@ -80,7 +80,14 @@
 		"playPreview": "동영상 미리보기 재생",
 		"title": "제목",
 		"checkSignIn": "로그인 확인",
-		"sessionRejected": "클라우드 세션을 확인하지 못했습니다. 공유하려면 다시 로그인하세요."
+		"sessionRejected": "클라우드 세션을 확인하지 못했습니다. 공유하려면 다시 로그인하세요.",
+		"importTakesAWhile": "긴 프로젝트는 1~2분 정도 걸릴 수 있습니다. Recordly를 열어 두세요.",
+		"importStep": {
+			"current": "1/4단계: 기존 동영상 준비 중…",
+			"added": "2/4단계: 새 테이크 준비 중…",
+			"combine": "3/4단계: 클립과 오디오 합치는 중…",
+			"webcam": "4/4단계: 웹캠 맞추는 중…"
+		}
 	},
 	"library": {
 		"videos": "동영상"

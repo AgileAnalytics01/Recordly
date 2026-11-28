@@ -80,7 +80,14 @@
 		"playPreview": "Videovorschau abspielen",
 		"title": "Titel",
 		"checkSignIn": "Anmeldung prüfen",
-		"sessionRejected": "Deine Cloud-Sitzung konnte nicht überprüft werden. Melde dich erneut an, um zu teilen."
+		"sessionRejected": "Deine Cloud-Sitzung konnte nicht überprüft werden. Melde dich erneut an, um zu teilen.",
+		"importTakesAWhile": "Bei längeren Projekten kann das ein bis zwei Minuten dauern. Lass Recordly geöffnet.",
+		"importStep": {
+			"current": "Schritt 1 von 4: Vorhandenes Video wird vorbereitet…",
+			"added": "Schritt 2 von 4: Neue Aufnahme wird vorbereitet…",
+			"combine": "Schritt 3 von 4: Clips und Audio werden zusammengefügt…",
+			"webcam": "Schritt 4 von 4: Webcam wird angepasst…"
+		}
 	},
 	"library": {
 		"videos": "Videos"

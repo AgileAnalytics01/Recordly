@@ -80,7 +80,14 @@
 		"playPreview": "Play video preview",
 		"title": "Title",
 		"checkSignIn": "Check sign-in",
-		"sessionRejected": "Your cloud session could not be verified. Sign in again to share."
+		"sessionRejected": "Your cloud session could not be verified. Sign in again to share.",
+		"importTakesAWhile": "This can take a minute or two for longer projects. Keep Recordly open.",
+		"importStep": {
+			"current": "Step 1 of 4: Preparing your existing video…",
+			"added": "Step 2 of 4: Preparing the new take…",
+			"combine": "Step 3 of 4: Joining the clips and audio…",
+			"webcam": "Step 4 of 4: Lining up the webcam…"
+		}
 	},
 	"library": {
 		"videos": "Videos"

@@ -80,7 +80,14 @@
 		"playPreview": "Video önizlemesini oynat",
 		"title": "Başlık",
 		"checkSignIn": "Girişi kontrol et",
-		"sessionRejected": "Bulut oturumunuz doğrulanamadı. Paylaşmak için tekrar giriş yapın."
+		"sessionRejected": "Bulut oturumunuz doğrulanamadı. Paylaşmak için tekrar giriş yapın.",
+		"importTakesAWhile": "Uzun projelerde bu bir iki dakika sürebilir. Recordly'yi açık tutun.",
+		"importStep": {
+			"current": "Adım 1/4: Mevcut video hazırlanıyor…",
+			"added": "Adım 2/4: Yeni çekim hazırlanıyor…",
+			"combine": "Adım 3/4: Klipler ve ses birleştiriliyor…",
+			"webcam": "Adım 4/4: Web kamerası hizalanıyor…"
+		}
 	},
 	"library": {
 		"videos": "Videolar"

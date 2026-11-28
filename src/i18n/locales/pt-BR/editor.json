@@ -80,7 +80,14 @@
 		"playPreview": "Reproduzir prévia do vídeo",
 		"title": "Título",
 		"checkSignIn": "Verificar acesso",
-		"sessionRejected": "Não foi possível verificar sua sessão na nuvem. Entre novamente para compartilhar."
+		"sessionRejected": "Não foi possível verificar sua sessão na nuvem. Entre novamente para compartilhar.",
+		"importTakesAWhile": "Em projetos mais longos isso pode levar um ou dois minutos. Mantenha o Recordly aberto.",
+		"importStep": {
+			"current": "Etapa 1 de 4: preparando o vídeo atual…",
+			"added": "Etapa 2 de 4: preparando a nova gravação…",
+			"combine": "Etapa 3 de 4: juntando os clipes e o áudio…",
+			"webcam": "Etapa 4 de 4: alinhando a webcam…"
+		}
 	},
 	"library": {
 		"videos": "Vídeos"

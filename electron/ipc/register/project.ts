@@ -478,6 +478,10 @@ export function registerProjectHandlers() {
 					recordingPath,
 					webcam,
 					controller.signal,
+					(step) => {
+						if (!event.sender.isDestroyed())
+							event.sender.send("recording-import-progress", step);
+					},
 				);
 				if (controller.signal.aborted || event.sender.isDestroyed()) {
 					await discardRecordingImport(value.path);
