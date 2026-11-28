@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Readable, Writable } from "node:stream";
 import type { SaveDialogOptions } from "electron";
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Notification } from "electron";
 import { nativeT } from "../../nativeI18n";
 import {
 	getAvailableExportPath,
@@ -280,6 +280,66 @@ export function registerExportHandlers() {
 			return path.basename(await getExportSaveDialogDefaultPath(fileName, sidecarExtensions));
 		},
 	);
+
+	// Ask for the destination before rendering, so a long export never ends on
+	// a save dialog hidden behind other windows.
+	ipcMain.handle(
+		"choose-export-output-path",
+		async (event, fileName: unknown, sidecarFormat: unknown) => {
+			if (
+				typeof fileName !== "string" ||
+				/[<>:"/\\|?*\p{Cc}]/u.test(fileName) ||
+				!/\.(mp4|gif)$/i.test(fileName)
+			) {
+				return { canceled: true, error: "Invalid export file name" };
+			}
+			const sidecarExtensions = getCaptionSidecarExtensions(
+				sidecarFormat === "srt" || sidecarFormat === "vtt" || sidecarFormat === "both"
+					? { format: sidecarFormat }
+					: null,
+			);
+			const isGif = fileName.toLowerCase().endsWith(".gif");
+			const saveDialogOptions: SaveDialogOptions = {
+				title: isGif ? nativeT("saveGif") : nativeT("saveVideo"),
+				defaultPath: await getExportSaveDialogDefaultPath(fileName, sidecarExtensions),
+				filters: isGif
+					? [{ name: nativeT("gifImage"), extensions: ["gif"] }]
+					: [{ name: nativeT("mp4Video"), extensions: ["mp4"] }],
+				properties: ["createDirectory", "showOverwriteConfirmation"],
+			};
+			const parentWindow = BrowserWindow.fromWebContents(event.sender);
+			const result = parentWindow
+				? await dialog.showSaveDialog(parentWindow, saveDialogOptions)
+				: await dialog.showSaveDialog(saveDialogOptions);
+			if (result.canceled || !result.filePath) return { canceled: true };
+			return { canceled: false, path: path.resolve(result.filePath) };
+		},
+	);
+
+	// Let the user know a long export finished while the app was in the background.
+	ipcMain.handle("notify-export-finished", (event, savedPath: unknown) => {
+		const window = BrowserWindow.fromWebContents(event.sender);
+		if (!window || window.isDestroyed() || window.isFocused()) return;
+		window.flashFrame(true);
+		window.once("focus", () => {
+			if (!window.isDestroyed()) window.flashFrame(false);
+		});
+		if (!Notification.isSupported()) return;
+		const notification = new Notification({
+			title: nativeT("exportFinishedTitle"),
+			body:
+				typeof savedPath === "string" && savedPath
+					? path.basename(savedPath)
+					: nativeT("exportFinishedBody"),
+		});
+		notification.on("click", () => {
+			if (window.isDestroyed()) return;
+			if (window.isMinimized()) window.restore();
+			window.show();
+			window.focus();
+		});
+		notification.show();
+	});
 
 	ipcMain.handle(
 		"native-video-export-start",

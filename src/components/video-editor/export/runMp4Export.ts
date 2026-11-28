@@ -263,6 +263,9 @@ export async function runMp4Export(context: ExportBranchContext): Promise<Export
 			canExportCaptionFiles(billingRef.current)
 				? captionSidecarPayload
 				: undefined;
+		const destinationPath = smokeExportConfig.enabled
+			? smokeExportConfig.outputPath || null
+			: (context.outputPath ?? null);
 		diagnostics.record("saving");
 		diagnostics.stage(result.tempFilePath ? "finalize-output-file" : "write-output-file");
 		markExportAsSaving();
@@ -284,10 +287,7 @@ export async function runMp4Export(context: ExportBranchContext): Promise<Export
 			saveResult = await window.electronAPI.finalizeExportedVideo({
 				tempPath: result.tempFilePath,
 				fileName,
-				outputPath:
-					smokeExportConfig.enabled && smokeExportConfig.outputPath
-						? smokeExportConfig.outputPath
-						: null,
+				outputPath: destinationPath,
 				captionSidecar: sidecarForThisExport,
 			});
 			if (exportWasCancelled()) {
@@ -310,7 +310,7 @@ export async function runMp4Export(context: ExportBranchContext): Promise<Export
 			const blobSave = await saveExportBlob(
 				result.blob,
 				fileName,
-				smokeExportConfig.enabled ? smokeExportConfig.outputPath : null,
+				destinationPath,
 				sidecarForThisExport,
 				diagnostics,
 			);
@@ -383,6 +383,10 @@ export async function runMp4Export(context: ExportBranchContext): Promise<Export
 			recordSuccessfulExport();
 			showCaptionSidecarWarning(saveResult);
 			setExportedFilePath(saveResult.path);
+			if (typeof window !== "undefined")
+				void window.electronAPI
+					?.notifyExportFinished?.(saveResult.path)
+					?.catch(() => undefined);
 			if (smokeExportConfig.enabled) {
 				window.close();
 				return { exit: true };

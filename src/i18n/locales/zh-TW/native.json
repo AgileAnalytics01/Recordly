@@ -98,5 +98,7 @@
 	"replacementRecording": "錄製檔案",
 	"relinkRecordingInvalid": "請選擇可讀取的影片錄製檔案。",
 	"relinkRecordingTooShort": "此錄製檔案太短，無法套用已儲存的編輯。",
-	"relinkProjectChanged": "尋找錄製檔案期間專案已變更。請重試。"
+	"relinkProjectChanged": "尋找錄製檔案期間專案已變更。請重試。",
+	"exportFinishedTitle": "匯出完成",
+	"exportFinishedBody": "你的影片已準備好。"
 }

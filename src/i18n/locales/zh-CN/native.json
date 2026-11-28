@@ -98,5 +98,7 @@
 	"replacementRecording": "录制文件",
 	"relinkRecordingInvalid": "请选择可读取的视频录制文件。",
 	"relinkRecordingTooShort": "此录制文件太短，无法应用已保存的编辑。",
-	"relinkProjectChanged": "查找录制文件期间项目已更改。请重试。"
+	"relinkProjectChanged": "查找录制文件期间项目已更改。请重试。",
+	"exportFinishedTitle": "导出完成",
+	"exportFinishedBody": "你的视频已准备好。"
 }

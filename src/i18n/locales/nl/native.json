@@ -98,5 +98,7 @@
 	"replacementRecording": "Opname",
 	"relinkRecordingInvalid": "Kies een leesbare video-opname.",
 	"relinkRecordingTooShort": "Deze opname is te kort voor de opgeslagen bewerkingen.",
-	"relinkProjectChanged": "Het project is gewijzigd tijdens het zoeken naar de opname. Probeer het opnieuw."
+	"relinkProjectChanged": "Het project is gewijzigd tijdens het zoeken naar de opname. Probeer het opnieuw.",
+	"exportFinishedTitle": "Export voltooid",
+	"exportFinishedBody": "Je video is klaar."
 }

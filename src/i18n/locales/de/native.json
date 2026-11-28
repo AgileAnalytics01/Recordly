@@ -98,5 +98,7 @@
 	"replacementRecording": "Aufnahme",
 	"relinkRecordingInvalid": "Wähle eine lesbare Videoaufnahme aus.",
 	"relinkRecordingTooShort": "Diese Aufnahme ist für die gespeicherten Bearbeitungen zu kurz.",
-	"relinkProjectChanged": "Das Projekt wurde während der Suche nach der Aufnahme geändert. Versuche es erneut."
+	"relinkProjectChanged": "Das Projekt wurde während der Suche nach der Aufnahme geändert. Versuche es erneut.",
+	"exportFinishedTitle": "Export abgeschlossen",
+	"exportFinishedBody": "Dein Video ist fertig."
 }
