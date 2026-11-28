@@ -38,10 +38,11 @@ static int normalizeFramePoolExtent(int value) {
 // Frames the pool can hold while the consumer is busy; 2 starves easily at high frame rates.
 static constexpr int kFramePoolBuffers = 4;
 
-// How often the window is checked for open popups, and how long the monitor capture that
-// supplies their pixels keeps running after the last one closes.
-static constexpr auto kPopupPollInterval = std::chrono::milliseconds(25);
+// How long the monitor capture that supplies popup pixels keeps running after the last popup
+// closes, so the frame without it is recorded and quick reopenings don't restart it.
 static constexpr auto kPopupLinger = std::chrono::seconds(3);
+// Only used if Windows refuses the window event hook.
+static constexpr DWORD kPopupFallbackPollMs = 100;
 
 static RECT visibleWindowBounds(HWND hwnd) {
     RECT rect{};
@@ -63,8 +64,19 @@ struct PopupSearch {
     HWND target = nullptr;
     DWORD processId = 0;
     RECT targetBounds{};
+    bool includeOwnedDialogs = false;
     std::vector<RECT> rects;
 };
+
+static bool isOwnedBy(HWND hwnd, HWND owner) {
+    // Owner chains are short; the limit only guards against a malformed one.
+    HWND current = GetWindow(hwnd, GW_OWNER);
+    for (int depth = 0; current && depth < 32; ++depth) {
+        if (current == owner) return true;
+        current = GetWindow(current, GW_OWNER);
+    }
+    return false;
+}
 
 static BOOL CALLBACK collectPopup(HWND hwnd, LPARAM param) {
     auto* search = reinterpret_cast<PopupSearch*>(param);
@@ -76,14 +88,15 @@ static BOOL CALLBACK collectPopup(HWND hwnd, LPARAM param) {
     GetWindowThreadProcessId(hwnd, &processId);
     if (processId != search->processId) return TRUE;
 
-    // Dropdowns, menus and tooltips are captionless, non-resizable popups. This leaves out
-    // the app's other ordinary windows, which are not part of the recorded window.
+    // Dropdowns, menus and tooltips are captionless, non-resizable popups. Dialogs have title
+    // bars, so they count only when the recorded window owns them. This leaves out the app's
+    // other ordinary windows, which are not part of the recorded window.
     const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
     const LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-    if (!(style & WS_POPUP) || (style & WS_CAPTION) == WS_CAPTION || (style & WS_THICKFRAME) ||
-        (exStyle & WS_EX_APPWINDOW)) {
-        return TRUE;
-    }
+    const bool menuLike = (style & WS_POPUP) && (style & WS_CAPTION) != WS_CAPTION &&
+                          !(style & WS_THICKFRAME) && !(exStyle & WS_EX_APPWINDOW);
+    const bool ownedDialog = search->includeOwnedDialogs && isOwnedBy(hwnd, search->target);
+    if (!menuLike && !ownedDialog) return TRUE;
 
     RECT popup = visibleWindowBounds(hwnd);
     RECT overlap{};
@@ -204,6 +217,7 @@ bool WgcSession::initializeWithItem(int fps) {
                 winrt::Windows::Graphics::Capture::IGraphicsCaptureSession6>()) {
             try {
                 secondaryWindows.IncludeSecondaryWindows(true);
+                secondaryWindowsIncluded_ = true;
             } catch (winrt::hresult_error const& e) {
                 std::cerr << "WARNING: Could not include secondary windows: 0x"
                           << std::hex << e.code() << std::dec << std::endl;
@@ -326,7 +340,10 @@ bool WgcSession::startCapture() {
 
     if (windowHandle_) {
         popupWatcherRunning_ = true;
-        popupWatcher_ = std::thread([this] { watchPopups(); });
+        std::promise<void> ready;
+        auto started = ready.get_future();
+        popupWatcher_ = std::thread([this, &ready] { watchPopups(&ready); });
+        started.wait();
     }
     return true;
 }
@@ -335,6 +352,9 @@ void WgcSession::stopCapture() {
     capturing_ = false;
 
     popupWatcherRunning_ = false;
+    if (const DWORD watcherThread = popupWatcherThreadId_.load()) {
+        PostThreadMessageW(watcherThread, WM_QUIT, 0, 0);
+    }
     if (popupWatcher_.joinable()) popupWatcher_.join();
     stopPopupCapture();
 
@@ -397,6 +417,16 @@ bool WgcSession::readFrame(
         return true;
     }
 
+    ComPtr<ID3D11Texture2D> texture;
+    if (auto access = frame.Surface().try_as<IDirect3DDxgiInterfaceAccess>()) {
+        if (FAILED(access->GetInterface(IID_PPV_ARGS(&texture)))) texture.Reset();
+    }
+    // Keep every window frame, including ones the frame-rate limit drops below, so popups are
+    // always drawn over the window's current content.
+    if (windowHandle_ && texture) {
+        cacheWindowFrame(texture.Get(), contentSize.Width, contentSize.Height);
+    }
+
     // Paused window frames replace the cached image instead of reaching the encoder.
     if (!admitFrameTime(frameTimeHns, skipFrameRateLimit)) {
         frame.Close();
@@ -404,15 +434,11 @@ bool WgcSession::readFrame(
         return true;
     }
 
-    if (auto access = frame.Surface().try_as<IDirect3DDxgiInterfaceAccess>()) {
-        ComPtr<ID3D11Texture2D> texture;
-        const HRESULT result = access->GetInterface(IID_PPV_ARGS(&texture));
-        if (SUCCEEDED(result) && texture && frameCallback_) {
-            if (windowHandle_) {
-                deliverWindowFrame(texture.Get(), contentSize.Width, contentSize.Height, frameTimeHns);
-            } else {
-                frameCallback_(texture.Get(), contentSize.Width, contentSize.Height, frameTimeHns);
-            }
+    if (texture && frameCallback_) {
+        if (windowHandle_) {
+            deliverWindowFrame(texture.Get(), contentSize.Width, contentSize.Height, frameTimeHns);
+        } else {
+            frameCallback_(texture.Get(), contentSize.Width, contentSize.Height, frameTimeHns);
         }
     }
 
@@ -466,26 +492,29 @@ std::vector<RECT> WgcSession::popupRectsOverWindow() const {
     search.target = windowHandle_;
     GetWindowThreadProcessId(windowHandle_, &search.processId);
     search.targetBounds = visibleWindowBounds(windowHandle_);
+    search.includeOwnedDialogs = !secondaryWindowsIncluded_;
     if (search.processId == 0) return {};
     EnumWindows(collectPopup, reinterpret_cast<LPARAM>(&search));
     return std::move(search.rects);
 }
 
-void WgcSession::deliverWindowFrame(ID3D11Texture2D* texture, int contentWidth, int contentHeight,
-                                    int64_t frameTimeHns) {
-    // Keep the newest window image so popup changes can be recorded while the window is idle.
+void WgcSession::cacheWindowFrame(ID3D11Texture2D* texture, int contentWidth, int contentHeight) {
     if (copyToCache(texture, windowCache_)) {
         windowCacheWidth_ = contentWidth;
         windowCacheHeight_ = contentHeight;
     } else {
         windowCache_.Reset();
     }
+}
 
+void WgcSession::deliverWindowFrame(ID3D11Texture2D* texture, int contentWidth, int contentHeight,
+                                    int64_t frameTimeHns) {
     // A popup frame can already have gone out with a later timestamp.
     if (frameTimeHns <= lastDeliveredHns_) return;
 
     std::vector<RECT> popups;
     if (popupPool_ && monitorCache_ && windowCache_) popups = popupRectsOverWindow();
+    // No popup open: the frame goes straight through, exactly as without popup support.
     if (popups.empty()) {
         lastFrameHadPopups_ = false;
         lastDeliveredHns_ = frameTimeHns;
@@ -502,14 +531,28 @@ void WgcSession::deliverComposite(const std::vector<RECT>& popups, int64_t frame
     if (!popups.empty() && monitorCache_ && copyToCache(windowCache_.Get(), composite_)) {
         output = composite_.Get();
         const RECT window = visibleWindowBounds(windowHandle_);
+        // While a window is resized its reported size can run ahead of the frame pool's
+        // textures, so clip to whichever is smaller.
+        D3D11_TEXTURE2D_DESC windowDesc{};
+        composite_->GetDesc(&windowDesc);
+        D3D11_TEXTURE2D_DESC monitorDesc{};
+        monitorCache_->GetDesc(&monitorDesc);
+        const LONG windowWidth = (std::min)(static_cast<LONG>(windowCacheWidth_),
+                                            static_cast<LONG>(windowDesc.Width));
+        const LONG windowHeight = (std::min)(static_cast<LONG>(windowCacheHeight_),
+                                             static_cast<LONG>(windowDesc.Height));
+        const LONG monitorWidth = (std::min)(static_cast<LONG>(monitorCacheWidth_),
+                                             static_cast<LONG>(monitorDesc.Width));
+        const LONG monitorHeight = (std::min)(static_cast<LONG>(monitorCacheHeight_),
+                                              static_cast<LONG>(monitorDesc.Height));
         for (const RECT& popup : popups) {
             // Clip to what both captures actually hold.
             const LONG left = (std::max)({popup.left, window.left, popupMonitorRect_.left});
             const LONG top = (std::max)({popup.top, window.top, popupMonitorRect_.top});
-            const LONG right = (std::min)({popup.right, window.left + windowCacheWidth_,
-                                           popupMonitorRect_.left + monitorCacheWidth_});
-            const LONG bottom = (std::min)({popup.bottom, window.top + windowCacheHeight_,
-                                            popupMonitorRect_.top + monitorCacheHeight_});
+            const LONG right = (std::min)({popup.right, window.left + windowWidth,
+                                           popupMonitorRect_.left + monitorWidth});
+            const LONG bottom = (std::min)({popup.bottom, window.top + windowHeight,
+                                            popupMonitorRect_.top + monitorHeight});
             if (right <= left || bottom <= top) continue;
 
             D3D11_BOX source{};
@@ -571,7 +614,9 @@ void WgcSession::onPopupFrameArrived(
     monitorCacheWidth_ = contentSize.Width;
     monitorCacheHeight_ = contentSize.Height;
 
-    if (!windowCache_ || !frameCallback_) return;
+    if (!frameCallback_) return;
+    // Until the window has sent a frame there is nothing clean to draw the popups over.
+    if (!windowCache_) return;
     if (frameTimeHns < resumeTimestampHns_ || frameTimeHns <= lastDeliveredHns_) return;
     const bool paused = isPaused_ && isPaused_();
     if (!admitFrameTime(frameTimeHns, paused)) return;
@@ -643,28 +688,106 @@ void WgcSession::stopPopupCapture() {
     }
 }
 
-void WgcSession::watchPopups() {
-    // Popups are rare, so the monitor capture only runs while one is open (plus a short
-    // linger to record it closing). That keeps the cost off ordinary window recordings.
-    auto lastPopupSeen = std::chrono::steady_clock::time_point{};
-    while (popupWatcherRunning_) {
-        std::this_thread::sleep_for(kPopupPollInterval);
-        if (!popupWatcherRunning_ || popupCaptureFailed_) continue;
-        if (!IsWindow(windowHandle_)) break;
+// Out-of-context window events are delivered on the watcher thread while it pumps messages.
+static std::atomic<WgcSession*> g_popupWatcherOwner{nullptr};
 
-        const auto now = std::chrono::steady_clock::now();
-        if (!popupRectsOverWindow().empty()) {
-            lastPopupSeen = now;
-            HMONITOR monitor = MonitorFromWindow(windowHandle_, MONITOR_DEFAULTTONEAREST);
-            MONITORINFO info{};
-            info.cbSize = sizeof(info);
-            if (!monitor || !GetMonitorInfoW(monitor, &info)) continue;
-            if (!popupPool_ || monitor != popupMonitor_ ||
-                !EqualRect(&info.rcMonitor, &popupMonitorRect_)) {
-                startPopupCapture(monitor, info.rcMonitor);
-            }
-        } else if (popupPool_ && now - lastPopupSeen > kPopupLinger) {
-            stopPopupCapture();
+void CALLBACK onPopupWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG idObject, LONG idChild,
+                              DWORD, DWORD) {
+    if (idObject != OBJID_WINDOW || idChild != CHILDID_SELF || !hwnd) return;
+    if (GetAncestor(hwnd, GA_ROOT) != hwnd) return;
+    WgcSession* owner = g_popupWatcherOwner.load();
+    if (!owner) return;
+    // While the monitor capture runs, every frame looks for popups again, so moves need no
+    // extra check then.
+    if (event == EVENT_OBJECT_LOCATIONCHANGE && owner->popupPool_) return;
+    owner->updatePopupCapture();
+}
+
+void WgcSession::updatePopupCapture() {
+    if (popupCaptureFailed_ || !IsWindow(windowHandle_)) return;
+
+    const auto now = std::chrono::steady_clock::now();
+    const std::vector<RECT> popups = popupRectsOverWindow();
+    if (!popups.empty()) {
+        popupsOpen_ = true;
+        // Capture the display that shows the largest popup area, which is not necessarily the
+        // one holding most of the window.
+        const RECT* largest = &popups.front();
+        for (const RECT& popup : popups) {
+            const auto area = [](const RECT& r) {
+                return static_cast<int64_t>(r.right - r.left) * (r.bottom - r.top);
+            };
+            if (area(popup) > area(*largest)) largest = &popup;
         }
+        HMONITOR monitor = MonitorFromRect(largest, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO info{};
+        info.cbSize = sizeof(info);
+        if (!monitor || !GetMonitorInfoW(monitor, &info)) return;
+        if (!popupPool_ || monitor != popupMonitor_ ||
+            !EqualRect(&info.rcMonitor, &popupMonitorRect_)) {
+            startPopupCapture(monitor, info.rcMonitor);
+        }
+        return;
     }
+    if (popupsOpen_) {
+        popupsOpen_ = false;
+        popupLingerDeadline_ = now + kPopupLinger;
+    } else if (popupPool_ && now >= popupLingerDeadline_) {
+        stopPopupCapture();
+    }
+}
+
+void WgcSession::watchPopups(std::promise<void>* ready) {
+    // Create this thread's message queue before anyone can post WM_QUIT to it.
+    MSG msg;
+    PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
+    popupWatcherThreadId_ = GetCurrentThreadId();
+    g_popupWatcherOwner = this;
+
+    // Windows reports when any window of the recorded app is shown, hidden, destroyed,
+    // (un)cloaked or moved, so nothing runs while no popup comes, goes or moves into view.
+    DWORD processId = 0;
+    GetWindowThreadProcessId(windowHandle_, &processId);
+    const auto hookEvents = [processId](DWORD first, DWORD last) -> HWINEVENTHOOK {
+        return processId ? SetWinEventHook(first, last, nullptr, onPopupWinEvent, processId, 0,
+                                           WINEVENT_OUTOFCONTEXT)
+                         : nullptr;
+    };
+    HWINEVENTHOOK hook = hookEvents(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE);
+    // Some apps show popups by uncloaking them, and a popup can move over the window.
+    HWINEVENTHOOK cloakHook = hook ? hookEvents(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED) : nullptr;
+    HWINEVENTHOOK moveHook =
+        hook ? hookEvents(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE) : nullptr;
+    if (!hook) {
+        std::cerr << "WARNING: Window event hook unavailable; checking for popups every "
+                  << kPopupFallbackPollMs << " ms" << std::endl;
+    }
+    ready->set_value();
+
+    // A popup may already be open when recording starts.
+    updatePopupCapture();
+    while (popupWatcherRunning_) {
+        DWORD timeout = hook ? INFINITE : kPopupFallbackPollMs;
+        if (popupPool_ && !popupsOpen_) {
+            const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+                popupLingerDeadline_ - std::chrono::steady_clock::now()).count();
+            const DWORD lingerTimeout = remaining > 0 ? static_cast<DWORD>(remaining) + 1 : 0;
+            timeout = (std::min)(timeout, lingerTimeout);
+        }
+        MsgWaitForMultipleObjectsEx(0, nullptr, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                popupWatcherRunning_ = false;
+                break;
+            }
+            DispatchMessageW(&msg);
+        }
+        if (popupWatcherRunning_ && (!hook || popupPool_)) updatePopupCapture();
+    }
+
+    if (moveHook) UnhookWinEvent(moveHook);
+    if (cloakHook) UnhookWinEvent(cloakHook);
+    if (hook) UnhookWinEvent(hook);
+    g_popupWatcherOwner = nullptr;
+    popupWatcherThreadId_ = 0;
 }
