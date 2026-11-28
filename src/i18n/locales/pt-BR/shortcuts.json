@@ -15,5 +15,20 @@
 		"deleteSelectedAlt": "Excluir selecionado (alt)",
 		"panTimeline": "Mover linha do tempo",
 		"zoomTimeline": "Zoom da linha do tempo"
+	},
+	"recording": {
+		"title": "Gravação (funciona em qualquer app)",
+		"pauseResume": "Pausar / retomar gravação",
+		"pauseResumeHint": "Funciona enquanto você está em outros apps. Inclua Ctrl/Cmd ou Alt/Option, ou use uma tecla de função.",
+		"zoomMarker": "Marcar um ponto de zoom",
+		"pressKeys": "Pressione as teclas…",
+		"off": "Desligado",
+		"change": "Alterar o atalho de pausa, atualmente {{binding}}",
+		"turnOff": "Desligar",
+		"reset": "Redefinir",
+		"saved": "Atalho de pausa definido como {{binding}}",
+		"disabled": "Atalho de pausa desligado",
+		"unsupportedKey": "Use uma letra, um número, uma tecla de função, Espaço ou uma seta.",
+		"metaKeyUnsupported": "A tecla Windows não pode fazer parte deste atalho. Use Ctrl ou Alt."
 	}
 }
