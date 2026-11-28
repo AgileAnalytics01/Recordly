@@ -15,5 +15,21 @@
 		"deleteSelectedAlt": "선택 항목 삭제 (보조)",
 		"panTimeline": "타임라인 이동",
 		"zoomTimeline": "타임라인 확대/축소"
+	},
+	"recording": {
+		"title": "녹화 (모든 앱에서 작동)",
+		"pauseResume": "녹화 일시정지 / 재개",
+		"pauseResumeHint": "다른 앱을 사용하는 중에도 작동합니다. Ctrl/Cmd 또는 Alt/Option을 포함하거나 기능 키를 사용하세요.",
+		"zoomMarker": "줌 지점 표시",
+		"pressKeys": "키를 누르세요…",
+		"off": "끔",
+		"change": "일시정지 단축키 변경, 현재 {{binding}}",
+		"turnOff": "끄기",
+		"reset": "초기화",
+		"saved": "일시정지 단축키가 {{binding}}(으)로 설정됨",
+		"disabled": "일시정지 단축키가 꺼짐",
+		"unsupportedKey": "문자, 숫자, 기능 키, Space 또는 화살표 키를 사용하세요.",
+		"metaKeyUnsupported": "이 단축키에는 Windows 키를 사용할 수 없습니다. Ctrl 또는 Alt를 사용하세요.",
+		"controlKeyUnsupported": "이 단축키에는 Control 키를 사용할 수 없습니다. Command 또는 Option을 사용하세요."
 	}
 }

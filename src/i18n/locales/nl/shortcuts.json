@@ -15,5 +15,21 @@
 		"deleteSelectedAlt": "Selectie verwijderen (alt)",
 		"panTimeline": "Tijdlijn verschuiven",
 		"zoomTimeline": "Tijdlijn zoomen"
+	},
+	"recording": {
+		"title": "Opnemen (werkt in elke app)",
+		"pauseResume": "Opname pauzeren / hervatten",
+		"pauseResumeHint": "Werkt ook terwijl je in andere apps bent. Gebruik Ctrl/Cmd of Alt/Option, of een functietoets.",
+		"zoomMarker": "Zoompunt markeren",
+		"pressKeys": "Druk op toetsen…",
+		"off": "Uit",
+		"change": "Pauzesneltoets wijzigen, nu {{binding}}",
+		"turnOff": "Uitzetten",
+		"reset": "Herstellen",
+		"saved": "Pauzesneltoets ingesteld op {{binding}}",
+		"disabled": "Pauzesneltoets uitgezet",
+		"unsupportedKey": "Gebruik een letter, cijfer, functietoets, spatiebalk of pijltoets.",
+		"metaKeyUnsupported": "De Windows-toets kan geen deel uitmaken van deze sneltoets. Gebruik Ctrl of Alt.",
+		"controlKeyUnsupported": "De Control-toets kan geen deel uitmaken van deze sneltoets. Gebruik Command of Option."
 	}
 }

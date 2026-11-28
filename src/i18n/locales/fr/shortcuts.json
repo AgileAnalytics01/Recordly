@@ -15,5 +15,21 @@
 		"deleteSelectedAlt": "Supprimer la sélection (alt)",
 		"panTimeline": "Déplacer la timeline",
 		"zoomTimeline": "Zoomer la timeline"
+	},
+	"recording": {
+		"title": "Enregistrement (fonctionne dans toutes les apps)",
+		"pauseResume": "Mettre en pause / reprendre l'enregistrement",
+		"pauseResumeHint": "Fonctionne même dans d'autres apps. Incluez Ctrl/Cmd ou Alt/Option, ou utilisez une touche de fonction.",
+		"zoomMarker": "Marquer un point de zoom",
+		"pressKeys": "Appuyez sur des touches…",
+		"off": "Désactivé",
+		"change": "Modifier le raccourci de pause, actuellement {{binding}}",
+		"turnOff": "Désactiver",
+		"reset": "Réinitialiser",
+		"saved": "Raccourci de pause défini sur {{binding}}",
+		"disabled": "Raccourci de pause désactivé",
+		"unsupportedKey": "Utilisez une lettre, un chiffre, une touche de fonction, Espace ou une flèche.",
+		"metaKeyUnsupported": "La touche Windows ne peut pas faire partie de ce raccourci. Utilisez Ctrl ou Alt.",
+		"controlKeyUnsupported": "La touche Contrôle ne peut pas faire partie de ce raccourci. Utilisez Commande ou Option."
 	}
 }

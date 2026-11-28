@@ -29,6 +29,7 @@
 		"saved": "Pause shortcut set to {{binding}}",
 		"disabled": "Pause shortcut turned off",
 		"unsupportedKey": "Use a letter, number, function key, Space or an arrow key.",
-		"metaKeyUnsupported": "The Windows key can't be part of this shortcut. Use Ctrl or Alt."
+		"metaKeyUnsupported": "The Windows key can't be part of this shortcut. Use Ctrl or Alt.",
+		"controlKeyUnsupported": "The Control key can't be part of this shortcut. Use Command or Option."
 	}
 }
