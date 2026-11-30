@@ -440,8 +440,9 @@ int wmain(int argc, wchar_t* argv[]) {
                 sourceDesc.CPUAccessFlags = 0;
                 sourceDesc.MiscFlags = 0;
                 ComPtr<ID3D11Texture2D> replacement;
+                // Not accepted, so a popup-free frame is offered again with the next monitor frame.
                 if (FAILED(session.device()->CreateTexture2D(
-                        &sourceDesc, nullptr, replacement.GetAddressOf()))) return true;
+                        &sourceDesc, nullptr, replacement.GetAddressOf()))) return false;
                 pausedWindowFrame.texture = std::move(replacement);
             }
             session.context()->CopyResource(pausedWindowFrame.texture.Get(), texture);

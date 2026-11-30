@@ -29,6 +29,7 @@
 		"saved": "Pauzesneltoets ingesteld op {{binding}}",
 		"disabled": "Pauzesneltoets uitgezet",
 		"unsupportedKey": "Gebruik een letter, cijfer, functietoets, spatiebalk of pijltoets.",
-		"metaKeyUnsupported": "De Windows-toets kan geen deel uitmaken van deze sneltoets. Gebruik Ctrl of Alt."
+		"metaKeyUnsupported": "De Windows-toets kan geen deel uitmaken van deze sneltoets. Gebruik Ctrl of Alt.",
+		"controlKeyUnsupported": "De Control-toets kan geen deel uitmaken van deze sneltoets. Gebruik Command of Option."
 	}
 }

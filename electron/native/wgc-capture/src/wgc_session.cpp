@@ -43,6 +43,7 @@ static constexpr int kFramePoolBuffers = 4;
 static constexpr auto kPopupLinger = std::chrono::seconds(3);
 // Only used if Windows refuses the window event hook.
 static constexpr DWORD kPopupFallbackPollMs = 100;
+static constexpr DWORD kCleanFrameRetryMs = 50;
 
 static RECT visibleWindowBounds(HWND hwnd) {
     RECT rect{};
@@ -104,13 +105,15 @@ static BOOL CALLBACK collectPopup(HWND hwnd, LPARAM param) {
     if (owner == PopupOwner::OtherWindow) return TRUE;
     const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
     const LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    // With native secondary windows, Windows already includes owned popup and tool windows,
+    // menus among them, but not owned windows that are neither.
+    if (search->nativeSecondaryWindows && owner == PopupOwner::Target &&
+        ((style & WS_POPUP) || (exStyle & WS_EX_TOOLWINDOW))) {
+        return TRUE;
+    }
     const bool menuLike = (style & WS_POPUP) && (style & WS_CAPTION) != WS_CAPTION &&
                           !(style & WS_THICKFRAME) && !(exStyle & WS_EX_APPWINDOW);
-    // With native secondary windows, Windows already includes owned popup and tool windows,
-    // but not owned windows that are neither.
-    const bool ownedDialog =
-        owner == PopupOwner::Target &&
-        (!search->nativeSecondaryWindows || (!(style & WS_POPUP) && !(exStyle & WS_EX_TOOLWINDOW)));
+    const bool ownedDialog = owner == PopupOwner::Target;
     if (!menuLike && !ownedDialog) return TRUE;
 
     RECT popup = visibleWindowBounds(hwnd);
@@ -593,6 +596,32 @@ void WgcSession::deliverComposite(const std::vector<RECT>& popups, int64_t frame
     lastDeliveredHns_ = frameTimeHns;
 }
 
+static int64_t currentQpcHns() {
+    LARGE_INTEGER counter;
+    LARGE_INTEGER frequency;
+    if (!QueryPerformanceCounter(&counter) || !QueryPerformanceFrequency(&frequency) ||
+        frequency.QuadPart <= 0) {
+        return 0;
+    }
+    return static_cast<int64_t>((static_cast<long double>(counter.QuadPart) * 10000000.0L) /
+                                static_cast<long double>(frequency.QuadPart));
+}
+
+void WgcSession::deliverPendingCleanFrame() {
+    if (!cleanFramePending_) return;
+    std::lock_guard<std::mutex> lock(frameDeliveryMutex_);
+    // A new monitor capture removes the popups itself, and a delivered window frame already has.
+    if (!capturing_ || fatalError_ || popupPool_ || !lastFrameHadPopups_) {
+        cleanFramePending_ = false;
+        return;
+    }
+    if (!frameCallback_ || !windowCache_) return;
+    const int64_t frameTimeHns = currentQpcHns();
+    if (frameTimeHns <= lastDeliveredHns_ || frameTimeHns < resumeTimestampHns_) return;
+    deliverComposite({}, frameTimeHns);
+    if (!lastFrameHadPopups_) cleanFramePending_ = false;
+}
+
 void WgcSession::onPopupFrameArrived(
     winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool const& sender) {
     if (!capturing_) return;
@@ -708,6 +737,9 @@ void WgcSession::stopPopupCapture() {
         popupMonitor_ = nullptr;
         monitorCache_.Reset();
         monitorPopups_.clear();
+        // No monitor frame will remove popups from the last frame now. If a replacement
+        // capture doesn't start, the window's popup-free image has to.
+        if (lastFrameHadPopups_) cleanFramePending_ = true;
     }
     try {
         if (session) session.Close();
@@ -757,6 +789,7 @@ void WgcSession::updatePopupCapture() {
             !EqualRect(&info.rcMonitor, &popupMonitorRect_)) {
             startPopupCapture(monitor, info.rcMonitor);
         }
+        deliverPendingCleanFrame();
         return;
     }
     if (popupsOpen_) {
@@ -765,6 +798,7 @@ void WgcSession::updatePopupCapture() {
     } else if (popupPool_ && now >= popupLingerDeadline_) {
         stopPopupCapture();
     }
+    deliverPendingCleanFrame();
 }
 
 void WgcSession::watchPopups(std::promise<void>* ready) {
@@ -806,6 +840,8 @@ void WgcSession::watchPopups(std::promise<void>* ready) {
             const DWORD lingerTimeout = remaining > 0 ? static_cast<DWORD>(remaining) + 1 : 0;
             timeout = (std::min)(timeout, lingerTimeout);
         }
+        // Retry a popup-free frame the encoder hasn't accepted yet.
+        if (cleanFramePending_) timeout = (std::min)(timeout, kCleanFrameRetryMs);
         MsgWaitForMultipleObjectsEx(0, nullptr, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) {
@@ -815,6 +851,7 @@ void WgcSession::watchPopups(std::promise<void>* ready) {
             DispatchMessageW(&msg);
         }
         if (popupWatcherRunning_ && (!allHooks || popupPool_)) updatePopupCapture();
+        else if (popupWatcherRunning_) deliverPendingCleanFrame();
     }
 
     if (moveHook) UnhookWinEvent(moveHook);

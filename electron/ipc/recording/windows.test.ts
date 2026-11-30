@@ -171,12 +171,10 @@ describe("native Windows window capture", () => {
 		expect(windowInit).not.toContain("CreateForMonitor(");
 	});
 
-	it("only looks at the window's monitor to copy open popups into the window frame", () => {
-		const outsidePopupCapture = windowsCaptureSource.replace(
-			functionBody("void WgcSession::updatePopupCapture("),
-			"",
-		);
-		expect(outsidePopupCapture).not.toContain("MonitorFromWindow(");
+	it("captures the monitor that holds most of the open popups", () => {
+		const popupCapture = functionBody("void WgcSession::updatePopupCapture(");
+		expect(popupCapture).toContain("MonitorFromRect(largest, MONITOR_DEFAULTTONEAREST)");
+		expect(popupCapture).not.toContain("MonitorFromWindow(");
 	});
 
 	it("recreates the frame pool for the captured window size", () => {

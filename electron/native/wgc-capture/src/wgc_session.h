@@ -101,6 +101,9 @@ private:
     std::vector<RECT> monitorPopups_;
     ComPtr<ID3D11Texture2D> composite_;
     bool lastFrameHadPopups_ = false;
+    // The popup capture stopped while the last frame showed popups; the watcher thread
+    // delivers the window's popup-free image until the encoder accepts it.
+    std::atomic<bool> cleanFramePending_{false};
     int64_t lastDeliveredHns_ = 0;
 
     bool createD3DDevice();
@@ -121,6 +124,7 @@ private:
     void deliverWindowFrame(ID3D11Texture2D* texture, int contentWidth, int contentHeight,
                             int64_t frameTimeHns);
     void deliverComposite(const std::vector<RECT>& popups, int64_t frameTimeHns);
+    void deliverPendingCleanFrame();
     std::vector<RECT> popupRectsOverWindow() const;
     void watchPopups(std::promise<void>* ready);
     friend void CALLBACK onPopupWinEvent(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);

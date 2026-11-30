@@ -29,6 +29,7 @@
 		"saved": "暂停快捷键已设为 {{binding}}",
 		"disabled": "暂停快捷键已关闭",
 		"unsupportedKey": "请使用字母、数字、功能键、空格键或方向键。",
-		"metaKeyUnsupported": "此快捷键不能包含 Windows 键。请使用 Ctrl 或 Alt。"
+		"metaKeyUnsupported": "此快捷键不能包含 Windows 键。请使用 Ctrl 或 Alt。",
+		"controlKeyUnsupported": "此快捷键不能包含 Control 键。请使用 Command 或 Option。"
 	}
 }

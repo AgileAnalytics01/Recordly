@@ -29,6 +29,7 @@
 		"saved": "Pausen-Tastenkürzel auf {{binding}} gesetzt",
 		"disabled": "Pausen-Tastenkürzel ausgeschaltet",
 		"unsupportedKey": "Verwende einen Buchstaben, eine Zahl, eine Funktionstaste, die Leertaste oder eine Pfeiltaste.",
-		"metaKeyUnsupported": "Die Windows-Taste kann nicht Teil dieses Kürzels sein. Verwende Strg oder Alt."
+		"metaKeyUnsupported": "Die Windows-Taste kann nicht Teil dieses Kürzels sein. Verwende Strg oder Alt.",
+		"controlKeyUnsupported": "Die Control-Taste kann nicht Teil dieses Kürzels sein. Verwende Befehl oder Wahl."
 	}
 }

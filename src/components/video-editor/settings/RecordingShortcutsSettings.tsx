@@ -82,6 +82,16 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 				);
 				return;
 			}
+			if (isMac && event.ctrlKey) {
+				// The binding's Ctrl is Command on macOS and has no separate Control key.
+				toast.error(
+					t(
+						"recording.controlKeyUnsupported",
+						"The Control key can't be part of this shortcut. Use Command or Option.",
+					),
+				);
+				return;
+			}
 			const key = keyFromEvent(event);
 			if (!key) {
 				toast.error(
@@ -95,7 +105,7 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 			const binding: GlobalShortcutBinding = {
 				key,
 				// Cmd is the macOS counterpart of Ctrl.
-				...(event.ctrlKey || event.metaKey ? { ctrl: true } : {}),
+				...((isMac ? event.metaKey : event.ctrlKey) ? { ctrl: true } : {}),
 				...(event.altKey ? { alt: true } : {}),
 				...(event.shiftKey ? { shift: true } : {}),
 			};

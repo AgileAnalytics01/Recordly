@@ -81,10 +81,15 @@ function parseStored(value: unknown): RecordingShortcuts {
 	return { pauseRecording: normalizeGlobalShortcut(stored as GlobalShortcutBinding) };
 }
 
-export async function loadRecordingShortcuts() {
+export function loadRecordingShortcuts(): Promise<RecordingShortcuts> {
+	// Queued with saves, so a slow startup read cannot overwrite a newer saved binding.
+	return enqueue(readRecordingShortcuts);
+}
+
+async function readRecordingShortcuts() {
 	try {
 		const raw = await fs.readFile(RECORDING_SHORTCUTS_FILE, "utf-8");
-		shortcuts = parseStored(JSON.parse(raw.replace(/^﻿/, "")));
+		shortcuts = parseStored(JSON.parse(raw.replace(/^\uFEFF/, "")));
 	} catch {
 		shortcuts = { pauseRecording: DEFAULT_PAUSE_RECORDING_SHORTCUT };
 	}
@@ -99,13 +104,17 @@ export async function loadRecordingShortcuts() {
 type SaveResult =
 	| { success: true; shortcuts: RecordingShortcuts }
 	| { success: false; error: string };
-let saveQueue: Promise<unknown> = Promise.resolve();
+let queue: Promise<unknown> = Promise.resolve();
+
+// One load or save at a time, so each one registers, writes and rolls back against settled state.
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+	const result = queue.then(task);
+	queue = result.catch(() => undefined);
+	return result;
+}
 
 export function setRecordingPauseShortcut(binding: unknown): Promise<SaveResult> {
-	// One save at a time, so each one registers, writes and rolls back against settled state.
-	const result = saveQueue.then(() => saveRecordingPauseShortcut(binding));
-	saveQueue = result.catch(() => undefined);
-	return result;
+	return enqueue(() => saveRecordingPauseShortcut(binding));
 }
 
 async function saveRecordingPauseShortcut(binding: unknown): Promise<SaveResult> {
