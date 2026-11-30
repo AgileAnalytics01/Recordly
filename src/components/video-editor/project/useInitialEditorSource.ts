@@ -171,15 +171,23 @@ export function useInitialEditorSource({
 				const append = await window.electronAPI.takeRecordingAppendTarget?.();
 				if (append?.projectPath && append.recordingPath) {
 					operation.step("restore-append-project");
-					const reopened = await window.electronAPI.openProjectFileAtPath(
-						append.projectPath,
-					);
-					const projectPath = reopened.path ?? append.projectPath;
-					if (
-						reopened.success &&
-						reopened.project &&
-						(await applyLoadedProject(reopened.project, projectPath))
-					) {
+					// A failed or throwing reopen both fall back to opening the recording alone.
+					let restored = false;
+					let projectPath = append.projectPath;
+					try {
+						const reopened = await window.electronAPI.openProjectFileAtPath(
+							append.projectPath,
+						);
+						projectPath = reopened.path ?? append.projectPath;
+						restored = Boolean(
+							reopened.success &&
+								reopened.project &&
+								(await applyLoadedProject(reopened.project, projectPath)),
+						);
+					} catch (error) {
+						console.error("Failed to reopen the project for Record & add:", error);
+					}
+					if (restored) {
 						setPendingRecordingAppend({
 							projectPath,
 							recordingPath: append.recordingPath,

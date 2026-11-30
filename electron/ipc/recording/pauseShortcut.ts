@@ -139,6 +139,9 @@ export async function setRecordingPauseShortcut(
 		await fs.writeFile(RECORDING_SHORTCUTS_FILE, JSON.stringify(shortcuts, null, 2), "utf-8");
 	} catch (error) {
 		console.error("Failed to save recording shortcuts:", error);
+		// Keep the shortcut the settings still show working.
+		shortcuts = { pauseRecording: previous };
+		if (active && !unchanged) register(previous);
 		return { success: false, error: String(error) };
 	}
 	broadcast(RECORDING_SHORTCUTS_CHANGED_CHANNEL, shortcuts);

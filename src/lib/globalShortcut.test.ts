@@ -3,6 +3,7 @@ import {
 	DEFAULT_PAUSE_RECORDING_SHORTCUT,
 	formatGlobalShortcut,
 	keyFromCode,
+	keyFromEvent,
 	toAccelerator,
 	validateGlobalShortcut,
 } from "./globalShortcut";
@@ -23,6 +24,17 @@ describe("global recording shortcuts", () => {
 		expect(keyFromCode("Space")).toBe("space");
 		expect(keyFromCode("ArrowLeft")).toBe("left");
 		expect(keyFromCode("Semicolon")).toBeNull();
+	});
+
+	it("follows the keyboard layout for letters and falls back to the physical key", () => {
+		// AZERTY: the key labelled Q sits where QWERTY has A.
+		expect(keyFromEvent({ key: "q", code: "KeyA" })).toBe("q");
+		expect(keyFromEvent({ key: "Q", code: "KeyA" })).toBe("q");
+		// macOS Option+P types "π"; Shift+1 types "!".
+		expect(keyFromEvent({ key: "π", code: "KeyP" })).toBe("p");
+		expect(keyFromEvent({ key: "!", code: "Digit1" })).toBe("1");
+		expect(keyFromEvent({ key: "F9", code: "F9" })).toBe("f9");
+		expect(keyFromEvent({ key: ";", code: "Semicolon" })).toBeNull();
 	});
 
 	it("builds Electron accelerators", () => {

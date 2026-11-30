@@ -27,7 +27,7 @@ export function useAppendPendingRecording({
 	addToTimeline.current = library.addToTimeline;
 
 	useEffect(() => {
-		if (!pending || !ready || project.loading || library.importing) return;
+		if (!pending || !ready || project.loading || library.importing || library.busy) return;
 		if (started.current === pending.recordingPath) return;
 		if (project.currentProjectPath !== pending.projectPath) {
 			// Another project was opened before the timeline became ready.
@@ -42,5 +42,12 @@ export function useAppendPendingRecording({
 			void addToTimeline.current(pending.recordingPath);
 		}, SETTLE_MS);
 		return () => clearTimeout(timer);
-	}, [pending, ready, project.loading, project.currentProjectPath, library.importing]);
+	}, [
+		pending,
+		ready,
+		project.loading,
+		project.currentProjectPath,
+		library.importing,
+		library.busy,
+	]);
 }

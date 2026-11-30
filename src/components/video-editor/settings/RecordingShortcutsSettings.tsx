@@ -10,10 +10,11 @@ import {
 	formatGlobalShortcut,
 	type GlobalShortcutBinding,
 	globalShortcutsEqual,
-	keyFromCode,
+	keyFromEvent,
 	validateGlobalShortcut,
 	ZOOM_MARKER_SHORTCUT,
 } from "@/lib/globalShortcut";
+import { claimShortcutCapture } from "@/lib/shortcutCapture";
 
 const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "AltGraph"]);
 
@@ -58,6 +59,11 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 
 	useEffect(() => {
 		if (!capturing) return;
+		return claimShortcutCapture("recording", () => setCapturing(false));
+	}, [capturing]);
+
+	useEffect(() => {
+		if (!capturing) return;
 		const handleKeyDown = (event: KeyboardEvent) => {
 			event.preventDefault();
 			event.stopPropagation();
@@ -67,7 +73,7 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 			}
 			if (MODIFIER_KEYS.has(event.key)) return;
 			setCapturing(false);
-			const key = keyFromCode(event.code);
+			const key = keyFromEvent(event);
 			if (!key) {
 				toast.error(
 					t(

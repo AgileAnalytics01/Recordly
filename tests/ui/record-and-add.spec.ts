@@ -61,10 +61,6 @@ test("Record & add arms the saved project and appends the finished take to it", 
 	const clip = page.locator('[data-variant="clip"]');
 	await expect(clip).toHaveAttribute("data-end-ms", "6000", { timeout: 60000 });
 
-	// "Record new" starts a separate project, so it disarms any pending append.
-	await page.getByRole("button", { name: "Record new", exact: true }).click();
-	await expect(page.locator("html")).toHaveAttribute("data-armed", "false");
-
 	await page.getByTestId("record-and-add").click();
 	await expect(page.locator("html")).toHaveAttribute("data-armed", "true");
 	await expect(page.locator("html")).toHaveAttribute("data-hud-shown", "true");

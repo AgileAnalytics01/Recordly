@@ -42,6 +42,17 @@ function isSupportedKey(key: string) {
 	return /^[a-z0-9]$/.test(key) || isFunctionKey(key) || key in NAMED_KEYS;
 }
 
+/**
+ * The key a keydown means, or null if unsupported. Letters and digits follow the keyboard
+ * layout (the key labelled Q on AZERTY is "q"), like the accelerators Electron registers.
+ * When modifiers turn the key into another character (Option+P is "π" on macOS, Shift+1
+ * is "!"), the physical key is used instead.
+ */
+export function keyFromEvent(event: { key: string; code: string }): string | null {
+	if (/^[a-z0-9]$/i.test(event.key)) return event.key.toLowerCase();
+	return keyFromCode(event.code);
+}
+
 /** Maps KeyboardEvent.code to a layout-independent key, or null if unsupported. */
 export function keyFromCode(code: string): string | null {
 	let match = /^Key([A-Z])$/.exec(code);
