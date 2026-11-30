@@ -28,6 +28,7 @@
 		"reset": "Sıfırla",
 		"saved": "Duraklatma kısayolu {{binding}} olarak ayarlandı",
 		"disabled": "Duraklatma kısayolu kapatıldı",
-		"unsupportedKey": "Bir harf, rakam, işlev tuşu, Boşluk veya ok tuşu kullanın."
+		"unsupportedKey": "Bir harf, rakam, işlev tuşu, Boşluk veya ok tuşu kullanın.",
+		"metaKeyUnsupported": "Windows tuşu bu kısayolda kullanılamaz. Ctrl veya Alt kullanın."
 	}
 }

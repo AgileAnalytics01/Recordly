@@ -28,6 +28,7 @@
 		"reset": "Réinitialiser",
 		"saved": "Raccourci de pause défini sur {{binding}}",
 		"disabled": "Raccourci de pause désactivé",
-		"unsupportedKey": "Utilisez une lettre, un chiffre, une touche de fonction, Espace ou une flèche."
+		"unsupportedKey": "Utilisez une lettre, un chiffre, une touche de fonction, Espace ou une flèche.",
+		"metaKeyUnsupported": "La touche Windows ne peut pas faire partie de ce raccourci. Utilisez Ctrl ou Alt."
 	}
 }

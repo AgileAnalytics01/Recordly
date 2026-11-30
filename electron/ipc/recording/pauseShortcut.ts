@@ -96,9 +96,19 @@ export async function loadRecordingShortcuts() {
  * Changes the pause shortcut. `null` turns it off. The new key combination is
  * checked against the OS: if another app already owns it, nothing changes.
  */
-export async function setRecordingPauseShortcut(
-	binding: unknown,
-): Promise<{ success: true; shortcuts: RecordingShortcuts } | { success: false; error: string }> {
+type SaveResult =
+	| { success: true; shortcuts: RecordingShortcuts }
+	| { success: false; error: string };
+let saveQueue: Promise<unknown> = Promise.resolve();
+
+export function setRecordingPauseShortcut(binding: unknown): Promise<SaveResult> {
+	// One save at a time, so each one registers, writes and rolls back against settled state.
+	const result = saveQueue.then(() => saveRecordingPauseShortcut(binding));
+	saveQueue = result.catch(() => undefined);
+	return result;
+}
+
+async function saveRecordingPauseShortcut(binding: unknown): Promise<SaveResult> {
 	let next: GlobalShortcutBinding | null = null;
 	if (binding !== null) {
 		const invalid = validateGlobalShortcut(binding);

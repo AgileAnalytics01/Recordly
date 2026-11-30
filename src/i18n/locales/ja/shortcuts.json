@@ -28,6 +28,7 @@
 		"reset": "リセット",
 		"saved": "一時停止のショートカットを {{binding}} に設定しました",
 		"disabled": "一時停止のショートカットをオフにしました",
-		"unsupportedKey": "文字、数字、ファンクションキー、Space、または矢印キーを使用してください。"
+		"unsupportedKey": "文字、数字、ファンクションキー、Space、または矢印キーを使用してください。",
+		"metaKeyUnsupported": "このショートカットには Windows キーを使えません。Ctrl または Alt を使ってください。"
 	}
 }

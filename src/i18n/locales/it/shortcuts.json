@@ -28,6 +28,7 @@
 		"reset": "Ripristina",
 		"saved": "Scorciatoia di pausa impostata su {{binding}}",
 		"disabled": "Scorciatoia di pausa disattivata",
-		"unsupportedKey": "Usa una lettera, un numero, un tasto funzione, Spazio o una freccia."
+		"unsupportedKey": "Usa una lettera, un numero, un tasto funzione, Spazio o una freccia.",
+		"metaKeyUnsupported": "Il tasto Windows non può far parte di questa scorciatoia. Usa Ctrl o Alt."
 	}
 }

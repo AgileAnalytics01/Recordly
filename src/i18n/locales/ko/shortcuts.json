@@ -28,6 +28,7 @@
 		"reset": "초기화",
 		"saved": "일시정지 단축키가 {{binding}}(으)로 설정됨",
 		"disabled": "일시정지 단축키가 꺼짐",
-		"unsupportedKey": "문자, 숫자, 기능 키, Space 또는 화살표 키를 사용하세요."
+		"unsupportedKey": "문자, 숫자, 기능 키, Space 또는 화살표 키를 사용하세요.",
+		"metaKeyUnsupported": "이 단축키에는 Windows 키를 사용할 수 없습니다. Ctrl 또는 Alt를 사용하세요."
 	}
 }

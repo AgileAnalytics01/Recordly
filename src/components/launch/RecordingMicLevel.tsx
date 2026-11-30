@@ -51,13 +51,15 @@ export function RecordingMicLevel({ deviceId, paused }: RecordingMicLevelProps) 
 
 	const unavailable = status === "unavailable";
 	const alert = !paused && (warning || unavailable);
-	const label = alert ? t("micNoSignal") : t("microphoneLevel");
+	// "Unavailable" means the meter couldn't open the mic, not that the recording is silent.
+	const alertText = unavailable ? t("micUnavailable") : t("micNoSignal");
+	const label = alert ? alertText : t("microphoneLevel");
 
 	return (
 		<>
 			{/* Announced once when the warning appears; the level itself changes too often. */}
 			<span className="sr-only" role="status" aria-atomic="true">
-				{alert ? t("micNoSignal") : ""}
+				{alert ? alertText : ""}
 			</span>
 			<Tooltip>
 				<Tooltip.Trigger>

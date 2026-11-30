@@ -65,6 +65,7 @@ import {
 } from "./navigationPolicy";
 import { getOnboardingInstallStamp } from "./onboardingIntro";
 import { shouldGrantDisplayCapture, shouldGrantMediaPermission } from "./permissionPolicy";
+import { disarmRecordingAppend } from "./recordingAppendTarget";
 import { createReleaseVersionCatalog } from "./releaseVersions";
 import { ensurePackagedRendererServer, getPackagedRendererBaseUrl } from "./rendererServer";
 import { createSaveBeforeCloseController } from "./saveBeforeClose";
@@ -1457,6 +1458,8 @@ app.whenReady().then(async () => {
 		stopRecording: requestStopRecording,
 		onRecordingOwnerLost: () => {
 			desktopRecordingActive = false;
+			// A recovered recording opens on its own rather than joining a Record & add project.
+			disarmRecordingAppend();
 			setHudOverlayRecordingActive(false);
 			setDesktopPresenceRecording(false);
 		},

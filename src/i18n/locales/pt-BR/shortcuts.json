@@ -28,6 +28,7 @@
 		"reset": "Redefinir",
 		"saved": "Atalho de pausa definido como {{binding}}",
 		"disabled": "Atalho de pausa desligado",
-		"unsupportedKey": "Use uma letra, um número, uma tecla de função, Espaço ou uma seta."
+		"unsupportedKey": "Use uma letra, um número, uma tecla de função, Espaço ou uma seta.",
+		"metaKeyUnsupported": "A tecla Windows não pode fazer parte deste atalho. Use Ctrl ou Alt."
 	}
 }

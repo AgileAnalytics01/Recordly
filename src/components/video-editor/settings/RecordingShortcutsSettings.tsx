@@ -73,6 +73,15 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 			}
 			if (MODIFIER_KEYS.has(event.key)) return;
 			setCapturing(false);
+			if (!isMac && event.metaKey) {
+				toast.error(
+					t(
+						"recording.metaKeyUnsupported",
+						"The Windows key can't be part of this shortcut. Use Ctrl or Alt.",
+					),
+				);
+				return;
+			}
 			const key = keyFromEvent(event);
 			if (!key) {
 				toast.error(
@@ -85,6 +94,7 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 			}
 			const binding: GlobalShortcutBinding = {
 				key,
+				// Cmd is the macOS counterpart of Ctrl.
 				...(event.ctrlKey || event.metaKey ? { ctrl: true } : {}),
 				...(event.altKey ? { alt: true } : {}),
 				...(event.shiftKey ? { shift: true } : {}),
@@ -122,7 +132,10 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 							variant="ghost"
 							size="sm"
 							disabled={saving}
-							onClick={() => void save(DEFAULT_PAUSE_RECORDING_SHORTCUT)}
+							onClick={() => {
+								setCapturing(false);
+								void save(DEFAULT_PAUSE_RECORDING_SHORTCUT);
+							}}
 						>
 							{t("recording.reset", "Reset")}
 						</Button>
@@ -133,7 +146,10 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 							variant="ghost"
 							size="sm"
 							disabled={saving}
-							onClick={() => void save(null)}
+							onClick={() => {
+								setCapturing(false);
+								void save(null);
+							}}
 						>
 							{t("recording.turnOff", "Turn off")}
 						</Button>

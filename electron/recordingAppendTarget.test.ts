@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	abandonRecordingAppendIfNotStarted,
 	armRecordingAppend,
 	disarmRecordingAppend,
 	noteFinishedRecording,
+	noteRecordingStarted,
 	takeRecordingAppendTarget,
 } from "./recordingAppendTarget";
 
@@ -36,5 +38,23 @@ describe("record and add to project", () => {
 		disarmRecordingAppend();
 		noteFinishedRecording("/recordings/take.mp4");
 		expect(takeRecordingAppendTarget()).toBeNull();
+	});
+
+	it("is abandoned when the HUD closes before the take starts", () => {
+		armRecordingAppend("/projects/demo.recordly");
+		abandonRecordingAppendIfNotStarted();
+		noteFinishedRecording("/recordings/take.mp4");
+		expect(takeRecordingAppendTarget()).toBeNull();
+	});
+
+	it("survives the HUD closing once the take is recording", () => {
+		armRecordingAppend("/projects/demo.recordly");
+		noteRecordingStarted();
+		abandonRecordingAppendIfNotStarted();
+		noteFinishedRecording("/recordings/take.mp4");
+		expect(takeRecordingAppendTarget()).toEqual({
+			projectPath: "/projects/demo.recordly",
+			recordingPath: "/recordings/take.mp4",
+		});
 	});
 });

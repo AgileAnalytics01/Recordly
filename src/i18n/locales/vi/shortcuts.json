@@ -28,6 +28,7 @@
 		"reset": "Đặt lại",
 		"saved": "Đã đặt phím tắt tạm dừng thành {{binding}}",
 		"disabled": "Đã tắt phím tắt tạm dừng",
-		"unsupportedKey": "Dùng một chữ cái, chữ số, phím chức năng, phím cách hoặc phím mũi tên."
+		"unsupportedKey": "Dùng một chữ cái, chữ số, phím chức năng, phím cách hoặc phím mũi tên.",
+		"metaKeyUnsupported": "Không thể dùng phím Windows trong phím tắt này. Hãy dùng Ctrl hoặc Alt."
 	}
 }

@@ -28,6 +28,7 @@
 		"reset": "重設",
 		"saved": "暫停快速鍵已設為 {{binding}}",
 		"disabled": "暫停快速鍵已關閉",
-		"unsupportedKey": "請使用字母、數字、功能鍵、空白鍵或方向鍵。"
+		"unsupportedKey": "請使用字母、數字、功能鍵、空白鍵或方向鍵。",
+		"metaKeyUnsupported": "此快捷鍵不能包含 Windows 鍵。請使用 Ctrl 或 Alt。"
 	}
 }

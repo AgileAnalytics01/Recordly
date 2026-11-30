@@ -23,7 +23,8 @@ using Microsoft::WRL::ComPtr;
 
 class WgcSession {
 public:
-    using FrameCallback = std::function<void(ID3D11Texture2D*, int contentWidth, int contentHeight,
+    // Returns false when the frame was dropped (for example, the encoder queue was full).
+    using FrameCallback = std::function<bool(ID3D11Texture2D*, int contentWidth, int contentHeight,
                                              int64_t timestampHns)>;
 
     WgcSession();
@@ -82,7 +83,8 @@ private:
     std::thread popupWatcher_;
     std::atomic<bool> popupWatcherRunning_{false};
     std::atomic<DWORD> popupWatcherThreadId_{0};
-    bool popupCaptureFailed_ = false;
+    // A display whose capture couldn't be set up; popups on it are left out.
+    HMONITOR failedPopupMonitor_ = nullptr;
     bool popupsOpen_ = false;
     std::chrono::steady_clock::time_point popupLingerDeadline_{};
     // Set when Windows composites the window's dialogs into the capture by itself.
@@ -95,6 +97,8 @@ private:
     ComPtr<ID3D11Texture2D> monitorCache_;
     int monitorCacheWidth_ = 0;
     int monitorCacheHeight_ = 0;
+    // Popup rectangles found when monitorCache_ was captured, so pixels and areas match.
+    std::vector<RECT> monitorPopups_;
     ComPtr<ID3D11Texture2D> composite_;
     bool lastFrameHadPopups_ = false;
     int64_t lastDeliveredHns_ = 0;

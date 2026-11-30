@@ -28,6 +28,7 @@
 		"reset": "Herstellen",
 		"saved": "Pauzesneltoets ingesteld op {{binding}}",
 		"disabled": "Pauzesneltoets uitgezet",
-		"unsupportedKey": "Gebruik een letter, cijfer, functietoets, spatiebalk of pijltoets."
+		"unsupportedKey": "Gebruik een letter, cijfer, functietoets, spatiebalk of pijltoets.",
+		"metaKeyUnsupported": "De Windows-toets kan geen deel uitmaken van deze sneltoets. Gebruik Ctrl of Alt."
 	}
 }

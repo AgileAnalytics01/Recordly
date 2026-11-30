@@ -64,18 +64,27 @@ struct PopupSearch {
     HWND target = nullptr;
     DWORD processId = 0;
     RECT targetBounds{};
-    bool includeOwnedDialogs = false;
+    // Windows composites the target's popup-style secondary windows into the capture itself.
+    bool nativeSecondaryWindows = false;
     std::vector<RECT> rects;
 };
 
-static bool isOwnedBy(HWND hwnd, HWND owner) {
-    // Owner chains are short; the limit only guards against a malformed one.
+enum class PopupOwner { Target, OtherWindow, Unknown };
+
+// Follows the owner chain through other popups (a submenu is owned by its menu). Reaching a
+// visible ordinary window that isn't the target means the popup belongs to another window of
+// the app, such as a second document. No owner, or only hidden helper owners, is Unknown.
+static PopupOwner popupOwner(HWND hwnd, HWND target) {
     HWND current = GetWindow(hwnd, GW_OWNER);
+    // Owner chains are short; the limit only guards against a malformed one.
     for (int depth = 0; current && depth < 32; ++depth) {
-        if (current == owner) return true;
+        if (current == target) return PopupOwner::Target;
+        if (IsWindowVisible(current) && !(GetWindowLongPtrW(current, GWL_STYLE) & WS_POPUP)) {
+            return PopupOwner::OtherWindow;
+        }
         current = GetWindow(current, GW_OWNER);
     }
-    return false;
+    return PopupOwner::Unknown;
 }
 
 static BOOL CALLBACK collectPopup(HWND hwnd, LPARAM param) {
@@ -90,12 +99,18 @@ static BOOL CALLBACK collectPopup(HWND hwnd, LPARAM param) {
 
     // Dropdowns, menus and tooltips are captionless, non-resizable popups. Dialogs have title
     // bars, so they count only when the recorded window owns them. This leaves out the app's
-    // other ordinary windows, which are not part of the recorded window.
+    // other ordinary windows and anything another of its windows owns.
+    const PopupOwner owner = popupOwner(hwnd, search->target);
+    if (owner == PopupOwner::OtherWindow) return TRUE;
     const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
     const LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
     const bool menuLike = (style & WS_POPUP) && (style & WS_CAPTION) != WS_CAPTION &&
                           !(style & WS_THICKFRAME) && !(exStyle & WS_EX_APPWINDOW);
-    const bool ownedDialog = search->includeOwnedDialogs && isOwnedBy(hwnd, search->target);
+    // With native secondary windows, Windows already includes owned popup and tool windows,
+    // but not owned windows that are neither.
+    const bool ownedDialog =
+        owner == PopupOwner::Target &&
+        (!search->nativeSecondaryWindows || (!(style & WS_POPUP) && !(exStyle & WS_EX_TOOLWINDOW)));
     if (!menuLike && !ownedDialog) return TRUE;
 
     RECT popup = visibleWindowBounds(hwnd);
@@ -492,7 +507,7 @@ std::vector<RECT> WgcSession::popupRectsOverWindow() const {
     search.target = windowHandle_;
     GetWindowThreadProcessId(windowHandle_, &search.processId);
     search.targetBounds = visibleWindowBounds(windowHandle_);
-    search.includeOwnedDialogs = !secondaryWindowsIncluded_;
+    search.nativeSecondaryWindows = secondaryWindowsIncluded_;
     if (search.processId == 0) return {};
     EnumWindows(collectPopup, reinterpret_cast<LPARAM>(&search));
     return std::move(search.rects);
@@ -512,13 +527,15 @@ void WgcSession::deliverWindowFrame(ID3D11Texture2D* texture, int contentWidth, 
     // A popup frame can already have gone out with a later timestamp.
     if (frameTimeHns <= lastDeliveredHns_) return;
 
+    // Popup pixels come from the last monitor frame, so use the popup rectangles found with
+    // that frame; a popup that has moved since is updated by the next monitor frame.
     std::vector<RECT> popups;
-    if (popupPool_ && monitorCache_ && windowCache_) popups = popupRectsOverWindow();
+    if (popupPool_ && monitorCache_ && windowCache_) popups = monitorPopups_;
     // No popup open: the frame goes straight through, exactly as without popup support.
     if (popups.empty()) {
+        if (!frameCallback_(texture, contentWidth, contentHeight, frameTimeHns)) return;
         lastFrameHadPopups_ = false;
         lastDeliveredHns_ = frameTimeHns;
-        frameCallback_(texture, contentWidth, contentHeight, frameTimeHns);
         return;
     }
     deliverComposite(popups, frameTimeHns);
@@ -569,9 +586,11 @@ void WgcSession::deliverComposite(const std::vector<RECT>& popups, int64_t frame
         }
     }
 
+    // If the encoder drops the frame, the previous one stays in the video: keep the state as
+    // it was, so a frame that removes a closed popup is offered again with the next frame.
+    if (!frameCallback_(output, windowCacheWidth_, windowCacheHeight_, frameTimeHns)) return;
     lastFrameHadPopups_ = output == composite_.Get();
     lastDeliveredHns_ = frameTimeHns;
-    frameCallback_(output, windowCacheWidth_, windowCacheHeight_, frameTimeHns);
 }
 
 void WgcSession::onPopupFrameArrived(
@@ -592,10 +611,17 @@ void WgcSession::onPopupFrameArrived(
     const int64_t frameTimeHns = std::chrono::duration_cast<
         std::chrono::duration<int64_t, std::ratio<1, 10000000>>>(frame.SystemRelativeTime()).count();
 
+    // Frames from before Resume show the paused screen and must not reach the recording.
+    if (frameTimeHns < resumeTimestampHns_) {
+        frame.Close();
+        return;
+    }
+
     // Nothing to add, and no popup to remove from the last frame: the window capture covers it.
     std::vector<RECT> popups = popupRectsOverWindow();
     if (popups.empty() && !lastFrameHadPopups_) {
         frame.Close();
+        monitorPopups_.clear();
         return;
     }
 
@@ -609,15 +635,17 @@ void WgcSession::onPopupFrameArrived(
     frame.Close();
     if (!cached) {
         monitorCache_.Reset();
+        monitorPopups_.clear();
         return;
     }
     monitorCacheWidth_ = contentSize.Width;
     monitorCacheHeight_ = contentSize.Height;
+    monitorPopups_ = popups;
 
     if (!frameCallback_) return;
     // Until the window has sent a frame there is nothing clean to draw the popups over.
     if (!windowCache_) return;
-    if (frameTimeHns < resumeTimestampHns_ || frameTimeHns <= lastDeliveredHns_) return;
+    if (frameTimeHns <= lastDeliveredHns_) return;
     const bool paused = isPaused_ && isPaused_();
     if (!admitFrameTime(frameTimeHns, paused)) return;
     deliverComposite(popups, frameTimeHns);
@@ -625,12 +653,11 @@ void WgcSession::onPopupFrameArrived(
 
 void WgcSession::startPopupCapture(HMONITOR monitor, const RECT& monitorRect) {
     stopPopupCapture();
-    if (popupCaptureFailed_) return;
 
     try {
         auto item = createCaptureItemForMonitor(monitor);
         if (!item) {
-            popupCaptureFailed_ = true;
+            failedPopupMonitor_ = monitor;
             return;
         }
         auto size = item.Size();
@@ -663,7 +690,7 @@ void WgcSession::startPopupCapture(HMONITOR monitor, const RECT& monitorRect) {
         // The window recording carries on; only popups over it are left out.
         std::cerr << "WARNING: Could not capture popups over the window: 0x"
                   << std::hex << e.code() << std::dec << std::endl;
-        popupCaptureFailed_ = true;
+        failedPopupMonitor_ = monitor;
         stopPopupCapture();
     }
 }
@@ -680,6 +707,7 @@ void WgcSession::stopPopupCapture() {
         popupItem_ = nullptr;
         popupMonitor_ = nullptr;
         monitorCache_.Reset();
+        monitorPopups_.clear();
     }
     try {
         if (session) session.Close();
@@ -704,7 +732,7 @@ void CALLBACK onPopupWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG idObje
 }
 
 void WgcSession::updatePopupCapture() {
-    if (popupCaptureFailed_ || !IsWindow(windowHandle_)) return;
+    if (!IsWindow(windowHandle_)) return;
 
     const auto now = std::chrono::steady_clock::now();
     const std::vector<RECT> popups = popupRectsOverWindow();
@@ -723,6 +751,8 @@ void WgcSession::updatePopupCapture() {
         MONITORINFO info{};
         info.cbSize = sizeof(info);
         if (!monitor || !GetMonitorInfoW(monitor, &info)) return;
+        // Don't retry a display whose capture couldn't be set up; another display may work.
+        if (monitor == failedPopupMonitor_) return;
         if (!popupPool_ || monitor != popupMonitor_ ||
             !EqualRect(&info.rcMonitor, &popupMonitorRect_)) {
             startPopupCapture(monitor, info.rcMonitor);
@@ -766,8 +796,10 @@ void WgcSession::watchPopups(std::promise<void>* ready) {
 
     // A popup may already be open when recording starts.
     updatePopupCapture();
+    // Without every hook some popup changes go unreported, so check on a timer instead.
+    const bool allHooks = hook && cloakHook && moveHook;
     while (popupWatcherRunning_) {
-        DWORD timeout = hook ? INFINITE : kPopupFallbackPollMs;
+        DWORD timeout = allHooks ? INFINITE : kPopupFallbackPollMs;
         if (popupPool_ && !popupsOpen_) {
             const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
                 popupLingerDeadline_ - std::chrono::steady_clock::now()).count();
@@ -782,7 +814,7 @@ void WgcSession::watchPopups(std::promise<void>* ready) {
             }
             DispatchMessageW(&msg);
         }
-        if (popupWatcherRunning_ && (!hook || popupPool_)) updatePopupCapture();
+        if (popupWatcherRunning_ && (!allHooks || popupPool_)) updatePopupCapture();
     }
 
     if (moveHook) UnhookWinEvent(moveHook);

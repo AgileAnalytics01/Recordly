@@ -28,6 +28,7 @@
 		"reset": "Restablecer",
 		"saved": "Atajo de pausa establecido en {{binding}}",
 		"disabled": "Atajo de pausa desactivado",
-		"unsupportedKey": "Usa una letra, un número, una tecla de función, Espacio o una flecha."
+		"unsupportedKey": "Usa una letra, un número, una tecla de función, Espacio o una flecha.",
+		"metaKeyUnsupported": "La tecla Windows no puede formar parte de este atajo. Usa Ctrl o Alt."
 	}
 }
