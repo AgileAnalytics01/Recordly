@@ -34,6 +34,7 @@ function createContext() {
 		recordingSessionTimestamp: { current: null as number | null },
 		resetRecordingClock: vi.fn(),
 		setRecording: vi.fn(),
+		setRecordingMicrophoneDeviceId: vi.fn(),
 		nativeScreenRecording: { current: false },
 		discardActiveNativeCapture: vi.fn().mockResolvedValue(true),
 		stopMicFallbackRecorder: vi.fn().mockResolvedValue(null),
@@ -90,6 +91,12 @@ describe("recording startup coordination", () => {
 		expect(context.startInFlight.current).toBe(false);
 		expect(context.pendingStart.current).toBeNull();
 		expect(context.setStarting.mock.calls).toEqual([[true], [false]]);
+	});
+
+	it("keeps the microphone selected when the start began for the level meter", async () => {
+		const context = { ...createContext(), microphoneDeviceId: "usb-mic" };
+		await start(context);
+		expect(context.setRecordingMicrophoneDeviceId).toHaveBeenCalledWith("usb-mic");
 	});
 
 	it("leaves native warm-start countdown ownership with the native recorder", async () => {

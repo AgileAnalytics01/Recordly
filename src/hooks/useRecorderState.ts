@@ -36,6 +36,10 @@ export function useRecorderState(
 	const restartInFlight = useRef(false);
 
 	const [countdownActive, setCountdownActive] = useState(false);
+	// The microphone the current recording was started with; the selection can move later.
+	const [recordingMicrophoneDeviceId, setRecordingMicrophoneDeviceId] = useState<
+		string | undefined
+	>(undefined);
 
 	const mediaRecorder = useRef<MediaRecorder | null>(null);
 
@@ -92,6 +96,8 @@ export function useRecorderState(
 	const captureSourceKind = useRef<"screen" | "window">("screen");
 
 	return {
+		recordingMicrophoneDeviceId,
+		setRecordingMicrophoneDeviceId,
 		recording,
 		recordingActive,
 		setRecording,

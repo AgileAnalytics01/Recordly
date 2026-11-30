@@ -44,6 +44,8 @@ type UseScreenRecorderReturn = {
 	microphoneEnabled: boolean;
 	setMicrophoneEnabled: (enabled: boolean) => void;
 	microphoneDeviceId: string | undefined;
+	/** The microphone the current recording was started with. */
+	recordingMicrophoneDeviceId: string | undefined;
 	setMicrophoneDeviceId: (deviceId: string | undefined) => void;
 	systemAudioEnabled: boolean;
 	setSystemAudioEnabled: (enabled: boolean) => void;
@@ -105,6 +107,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		microphoneEnabled,
 		persistMicrophoneEnabled,
 		microphoneDeviceId,
+		recordingMicrophoneDeviceId,
 		persistMicrophoneDeviceId,
 		systemAudioEnabled,
 		persistSystemAudioEnabled,
@@ -133,6 +136,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		microphoneEnabled,
 		setMicrophoneEnabled: persistMicrophoneEnabled,
 		microphoneDeviceId,
+		recordingMicrophoneDeviceId,
 		setMicrophoneDeviceId: persistMicrophoneDeviceId,
 		systemAudioEnabled,
 		setSystemAudioEnabled: persistSystemAudioEnabled,

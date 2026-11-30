@@ -39,7 +39,7 @@ function isFunctionKey(key: string) {
 }
 
 function isSupportedKey(key: string) {
-	return /^[a-z0-9]$/.test(key) || isFunctionKey(key) || key in NAMED_KEYS;
+	return /^[a-z0-9]$/.test(key) || isFunctionKey(key) || Object.keys(NAMED_KEYS).includes(key);
 }
 
 /**

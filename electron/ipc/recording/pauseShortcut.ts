@@ -85,8 +85,10 @@ export function setRecordingPauseShortcutActive(next: boolean) {
 	else unregister();
 }
 
-export function getRecordingShortcuts(): RecordingShortcuts {
-	return shortcuts;
+export function getRecordingShortcuts(): Promise<RecordingShortcuts> {
+	// Wait for the startup load (and any save in flight), so a window that asks early
+	// doesn't get the default binding and then never hear about the stored one.
+	return enqueue(async () => shortcuts);
 }
 
 function parseStored(value: unknown): RecordingShortcuts {
