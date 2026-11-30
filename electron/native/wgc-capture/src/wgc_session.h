@@ -85,8 +85,10 @@ private:
     bool popupCaptureFailed_ = false;
     bool popupsOpen_ = false;
     std::chrono::steady_clock::time_point popupLingerDeadline_{};
-    int lastWindowContentWidth_ = 0;
-    int lastWindowContentHeight_ = 0;
+    // Set when Windows composites the window's dialogs into the capture by itself.
+    bool secondaryWindowsIncluded_ = false;
+    // The window's newest frame, kept so popups can be drawn over it while the window is idle.
+    // Window capture never contains popups, so this image is always free of them.
     ComPtr<ID3D11Texture2D> windowCache_;
     int windowCacheWidth_ = 0;
     int windowCacheHeight_ = 0;
@@ -111,11 +113,11 @@ private:
         bool skipFrameRateLimit);
     bool admitFrameTime(int64_t frameTimeHns, bool skipFrameRateLimit);
     bool copyToCache(ID3D11Texture2D* source, ComPtr<ID3D11Texture2D>& cache);
+    void cacheWindowFrame(ID3D11Texture2D* texture, int contentWidth, int contentHeight);
     void deliverWindowFrame(ID3D11Texture2D* texture, int contentWidth, int contentHeight,
                             int64_t frameTimeHns);
     void deliverComposite(const std::vector<RECT>& popups, int64_t frameTimeHns);
     std::vector<RECT> popupRectsOverWindow() const;
-    bool seedWindowCacheFromMonitor();
     void watchPopups(std::promise<void>* ready);
     friend void CALLBACK onPopupWinEvent(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);
     void updatePopupCapture();
