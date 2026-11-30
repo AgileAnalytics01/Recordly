@@ -1,5 +1,5 @@
 import { useTimelineContext } from "dnd-timeline";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { AudioPeaksData } from "../../core/timelineTypes";
 
@@ -43,6 +43,28 @@ export function findSilentRuns(
 }
 
 /**
+ * Finds silent stretches of at least `minMs` in the whole source, as [startMs, endMs)
+ * pairs. Working on the source rather than on visible pixels keeps a long silence shaded
+ * when it is zoomed in or only partly on screen.
+ */
+export function findSilentSourceRanges(
+	peaks: ArrayLike<number>,
+	durationMs: number,
+	minMs: number,
+): Array<[number, number]> {
+	if (peaks.length === 0 || durationMs <= 0) return [];
+	const bucketMs = durationMs / peaks.length;
+	const silent = Array.from(
+		{ length: peaks.length },
+		(_, i) => peaks[i] < SILENCE_PEAK_THRESHOLD,
+	);
+	return findSilentRuns(silent, Math.max(1, Math.ceil(minMs / bucketMs))).map(([start, end]) => [
+		start * bucketMs,
+		Math.min(durationMs, end * bucketMs),
+	]);
+}
+
+/**
  * Renders an audio waveform as a canvas that fills its parent container.
  * Automatically syncs with the timeline's visible range so the waveform
  * scrolls and zooms together with the clip items above it.
@@ -63,6 +85,13 @@ function AudioWaveformComponent({
 	const { range } = useTimelineContext();
 	const [resizeKey, setResizeKey] = useState(0);
 	const lastDrawAtRef = useRef(0);
+	const silentRanges = useMemo(
+		() =>
+			highlightSilence
+				? findSilentSourceRanges(peaks.peaks, peaks.durationMs, MIN_SILENCE_MS)
+				: [],
+		[highlightSilence, peaks],
+	);
 
 	// Bump resizeKey when the canvas element changes size.
 	const observerRef = useRef<ResizeObserver | null>(null);
@@ -124,7 +153,6 @@ function AudioWaveformComponent({
 			const samplePixelRange = sourceMsPerPixel * peaksPerMs > 1;
 
 			const midY = height / 2;
-			const silent = highlightSilence ? new Array<boolean>(width).fill(false) : null;
 			ctx.beginPath();
 
 			for (let px = 0; px < width; px++) {
@@ -148,7 +176,6 @@ function AudioWaveformComponent({
 					amplitude = peakData[left] * (1 - mix) + peakData[right] * mix;
 				}
 
-				if (silent) silent[px] = amplitude < SILENCE_PEAK_THRESHOLD;
 				if (normalize) amplitude = Math.sqrt(Math.max(0, amplitude));
 				amplitude = Math.max(0, Math.min(1, amplitude * gain));
 
@@ -158,12 +185,13 @@ function AudioWaveformComponent({
 				ctx.lineTo(px, midY + barHeight);
 			}
 
-			if (silent && sourceMsPerPixel > 0) {
-				const minRunPx = Math.max(1, Math.ceil(MIN_SILENCE_MS / sourceMsPerPixel));
+			if (silentRanges.length > 0 && sourceMsPerPixel > 0) {
 				ctx.fillStyle =
 					theme === "dark" ? "rgba(251, 191, 36, 0.55)" : "rgba(217, 119, 6, 0.5)";
-				for (const [start, end] of findSilentRuns(silent, minRunPx)) {
-					ctx.fillRect(start, 0, end - start, height);
+				for (const [startMs, endMs] of silentRanges) {
+					const start = Math.max(0, (startMs - visibleSourceStart) / sourceMsPerPixel);
+					const end = Math.min(width, (endMs - visibleSourceStart) / sourceMsPerPixel);
+					if (end > start) ctx.fillRect(start, 0, end - start, height);
 				}
 			}
 
@@ -175,13 +203,13 @@ function AudioWaveformComponent({
 		return () => cancelAnimationFrame(rafId);
 	}, [
 		gain,
-		highlightSilence,
 		normalize,
 		peaks,
 		range.start,
 		range.end,
 		resizeKey,
 		segmentStartMs,
+		silentRanges,
 		segmentEndMs,
 		timelineStartMs,
 		timelineEndMs,

@@ -54,33 +54,43 @@ export function RecordingMicLevel({ deviceId, paused }: RecordingMicLevelProps) 
 	const label = alert ? t("micNoSignal") : t("microphoneLevel");
 
 	return (
-		<Tooltip>
-			<Tooltip.Trigger>
-				<div
-					role="meter"
-					aria-label={label}
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-valuenow={Math.round(paused ? 0 : level)}
-					data-alert={alert || undefined}
-					className={styles.recordingMicLevel}
-				>
-					{alert ? (
-						<MicrophoneSlashIcon weight="fill" className="size-4" aria-hidden="true" />
-					) : (
-						<MicrophoneIcon weight="fill" className="size-4" aria-hidden="true" />
-					)}
-					<span aria-hidden="true" className={styles.recordingMicBars}>
-						{BAR_THRESHOLDS.map((threshold) => (
-							<span
-								key={threshold}
-								data-active={(!paused && level >= threshold) || undefined}
+		<>
+			{/* Announced once when the warning appears; the level itself changes too often. */}
+			<span className="sr-only" role="status" aria-atomic="true">
+				{alert ? t("micNoSignal") : ""}
+			</span>
+			<Tooltip>
+				<Tooltip.Trigger>
+					<div
+						role="meter"
+						aria-label={label}
+						aria-valuemin={0}
+						aria-valuemax={100}
+						aria-valuenow={Math.round(paused ? 0 : level)}
+						data-alert={alert || undefined}
+						className={styles.recordingMicLevel}
+					>
+						{alert ? (
+							<MicrophoneSlashIcon
+								weight="fill"
+								className="size-4"
+								aria-hidden="true"
 							/>
-						))}
-					</span>
-				</div>
-			</Tooltip.Trigger>
-			<Tooltip.Content>{label}</Tooltip.Content>
-		</Tooltip>
+						) : (
+							<MicrophoneIcon weight="fill" className="size-4" aria-hidden="true" />
+						)}
+						<span aria-hidden="true" className={styles.recordingMicBars}>
+							{BAR_THRESHOLDS.map((threshold) => (
+								<span
+									key={threshold}
+									data-active={(!paused && level >= threshold) || undefined}
+								/>
+							))}
+						</span>
+					</div>
+				</Tooltip.Trigger>
+				<Tooltip.Content>{label}</Tooltip.Content>
+			</Tooltip>
+		</>
 	);
 }
