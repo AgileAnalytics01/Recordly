@@ -67,17 +67,42 @@ export function keyFromCode(code: string): string | null {
 	return null;
 }
 
+/** Stable reasons a recording shortcut is refused; the UI translates them. */
+export type GlobalShortcutErrorCode =
+	| "invalid"
+	| "unsupportedKey"
+	| "needsModifier"
+	| "zoomMarkerConflict"
+	| "inUse"
+	| "saveFailed";
+
+/** English text for each error code, used as the translation fallback. */
+export const GLOBAL_SHORTCUT_ERROR_MESSAGES: Record<GlobalShortcutErrorCode, string> = {
+	invalid: "Invalid shortcut.",
+	unsupportedKey: "Use a letter, number, function key, Space or an arrow key.",
+	needsModifier: "Include Ctrl/Cmd or Alt/Option so the shortcut doesn't interfere with typing.",
+	zoomMarkerConflict: "That shortcut is already used for zoom markers.",
+	inUse: "Another app is already using that shortcut.",
+	saveFailed: "The shortcut couldn't be saved.",
+};
+
+/** Returns why the binding can't be used, or null if it's valid. */
+export function globalShortcutErrorCode(
+	binding: unknown,
+): "invalid" | "unsupportedKey" | "needsModifier" | null {
+	if (!binding || typeof binding !== "object") return "invalid";
+	const { key, ctrl, shift, alt } = binding as Record<string, unknown>;
+	if (typeof key !== "string" || !isSupportedKey(key)) return "unsupportedKey";
+	for (const flag of [ctrl, shift, alt])
+		if (flag !== undefined && typeof flag !== "boolean") return "invalid";
+	if (!isFunctionKey(key) && !ctrl && !alt) return "needsModifier";
+	return null;
+}
+
 /** Returns a reason the binding can't be used, or null if it's valid. */
 export function validateGlobalShortcut(binding: unknown): string | null {
-	if (!binding || typeof binding !== "object") return "Invalid shortcut.";
-	const { key, ctrl, shift, alt } = binding as Record<string, unknown>;
-	if (typeof key !== "string" || !isSupportedKey(key))
-		return "Use a letter, number, function key, Space or an arrow key.";
-	for (const flag of [ctrl, shift, alt])
-		if (flag !== undefined && typeof flag !== "boolean") return "Invalid shortcut.";
-	if (!isFunctionKey(key) && !ctrl && !alt)
-		return "Include Ctrl/Cmd or Alt/Option so the shortcut doesn't interfere with typing.";
-	return null;
+	const code = globalShortcutErrorCode(binding);
+	return code ? GLOBAL_SHORTCUT_ERROR_MESSAGES[code] : null;
 }
 
 export function normalizeGlobalShortcut(binding: GlobalShortcutBinding): GlobalShortcutBinding {

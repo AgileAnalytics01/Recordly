@@ -2,12 +2,15 @@ import fs from "node:fs/promises";
 import { BrowserWindow, globalShortcut } from "electron";
 import {
 	DEFAULT_PAUSE_RECORDING_SHORTCUT,
+	formatGlobalShortcut,
+	GLOBAL_SHORTCUT_ERROR_MESSAGES,
 	type GlobalShortcutBinding,
+	type GlobalShortcutErrorCode,
+	globalShortcutErrorCode,
 	globalShortcutsEqual,
 	normalizeGlobalShortcut,
 	type RecordingShortcuts,
 	toAccelerator,
-	validateGlobalShortcut,
 	ZOOM_MARKER_SHORTCUT,
 } from "../../../src/lib/globalShortcut";
 import { RECORDING_SHORTCUTS_FILE } from "../constants";
@@ -15,6 +18,8 @@ import { RECORDING_SHORTCUTS_FILE } from "../constants";
 /** Global hotkey that toggles pause/resume while a recording is active. */
 export const TOGGLE_PAUSE_RECORDING_CHANNEL = "toggle-pause-recording-from-shortcut";
 export const RECORDING_SHORTCUTS_CHANGED_CHANNEL = "recording-shortcuts-changed";
+/** Sent with the formatted binding when the pause shortcut can't be claimed for a recording. */
+export const RECORDING_PAUSE_SHORTCUT_UNAVAILABLE_CHANNEL = "recording-pause-shortcut-unavailable";
 
 let shortcuts: RecordingShortcuts = { pauseRecording: DEFAULT_PAUSE_RECORDING_SHORTCUT };
 let active = false;
@@ -60,11 +65,23 @@ function register(binding: GlobalShortcutBinding | null) {
 	}
 }
 
+// Registers the configured shortcut for the active recording. If that fails (another app may
+// own it, or the system refuses global shortcuts), the HUD is told, so the user knows to pause
+// with its button instead.
+function registerForRecording() {
+	const binding = shortcuts.pauseRecording;
+	if (register(binding) || !binding) return;
+	broadcast(
+		RECORDING_PAUSE_SHORTCUT_UNAVAILABLE_CHANNEL,
+		formatGlobalShortcut(binding, process.platform === "darwin"),
+	);
+}
+
 export function setRecordingPauseShortcutActive(next: boolean) {
 	if (next === active) return;
 	active = next;
 	lastToggleAt = Number.NEGATIVE_INFINITY;
-	if (next) register(shortcuts.pauseRecording);
+	if (next) registerForRecording();
 	else unregister();
 }
 
@@ -77,7 +94,8 @@ function parseStored(value: unknown): RecordingShortcuts {
 		return { pauseRecording: DEFAULT_PAUSE_RECORDING_SHORTCUT };
 	const stored = (value as { pauseRecording: unknown }).pauseRecording;
 	if (stored === null) return { pauseRecording: null };
-	if (validateGlobalShortcut(stored)) return { pauseRecording: DEFAULT_PAUSE_RECORDING_SHORTCUT };
+	if (globalShortcutErrorCode(stored))
+		return { pauseRecording: DEFAULT_PAUSE_RECORDING_SHORTCUT };
 	return { pauseRecording: normalizeGlobalShortcut(stored as GlobalShortcutBinding) };
 }
 
@@ -93,7 +111,7 @@ async function readRecordingShortcuts() {
 	} catch {
 		shortcuts = { pauseRecording: DEFAULT_PAUSE_RECORDING_SHORTCUT };
 	}
-	if (active) register(shortcuts.pauseRecording);
+	if (active) registerForRecording();
 	return shortcuts;
 }
 
@@ -103,7 +121,11 @@ async function readRecordingShortcuts() {
  */
 type SaveResult =
 	| { success: true; shortcuts: RecordingShortcuts }
-	| { success: false; error: string };
+	| { success: false; error: string; code: GlobalShortcutErrorCode };
+
+function failure(code: GlobalShortcutErrorCode): SaveResult {
+	return { success: false, error: GLOBAL_SHORTCUT_ERROR_MESSAGES[code], code };
+}
 let queue: Promise<unknown> = Promise.resolve();
 
 // One load or save at a time, so each one registers, writes and rolls back against settled state.
@@ -120,11 +142,10 @@ export function setRecordingPauseShortcut(binding: unknown): Promise<SaveResult>
 async function saveRecordingPauseShortcut(binding: unknown): Promise<SaveResult> {
 	let next: GlobalShortcutBinding | null = null;
 	if (binding !== null) {
-		const invalid = validateGlobalShortcut(binding);
-		if (invalid) return { success: false, error: invalid };
+		const invalid = globalShortcutErrorCode(binding);
+		if (invalid) return failure(invalid);
 		next = normalizeGlobalShortcut(binding as GlobalShortcutBinding);
-		if (globalShortcutsEqual(next, ZOOM_MARKER_SHORTCUT))
-			return { success: false, error: "That shortcut is already used for zoom markers." };
+		if (globalShortcutsEqual(next, ZOOM_MARKER_SHORTCUT)) return failure("zoomMarkerConflict");
 	}
 
 	const previous = shortcuts.pauseRecording;
@@ -136,8 +157,9 @@ async function saveRecordingPauseShortcut(binding: unknown): Promise<SaveResult>
 		const accelerator = toAccelerator(next);
 		if (active) {
 			if (!register(next)) {
-				register(previous);
-				return { success: false, error: "Another app is already using that shortcut." };
+				// Restore the current shortcut; if that fails too, the HUD says so.
+				registerForRecording();
+				return failure("inUse");
 			}
 		} else {
 			let available = false;
@@ -146,8 +168,7 @@ async function saveRecordingPauseShortcut(binding: unknown): Promise<SaveResult>
 			} finally {
 				if (available) globalShortcut.unregister(accelerator);
 			}
-			if (!available)
-				return { success: false, error: "Another app is already using that shortcut." };
+			if (!available) return failure("inUse");
 		}
 	} else if (!next && active) {
 		unregister();
@@ -160,8 +181,8 @@ async function saveRecordingPauseShortcut(binding: unknown): Promise<SaveResult>
 		console.error("Failed to save recording shortcuts:", error);
 		// Keep the shortcut the settings still show working.
 		shortcuts = { pauseRecording: previous };
-		if (active && !unchanged) register(previous);
-		return { success: false, error: String(error) };
+		if (active && !unchanged) registerForRecording();
+		return failure("saveFailed");
 	}
 	broadcast(RECORDING_SHORTCUTS_CHANGED_CHANNEL, shortcuts);
 	return { success: true, shortcuts };

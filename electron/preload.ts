@@ -754,6 +754,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.on("recording-shortcuts-changed", listener);
 		return () => ipcRenderer.removeListener("recording-shortcuts-changed", listener);
 	},
+	onRecordingPauseShortcutUnavailable: (callback: (binding: string) => void) => {
+		const listener = (_event: Electron.IpcRendererEvent, binding: string) => callback(binding);
+		ipcRenderer.on("recording-pause-shortcut-unavailable", listener);
+		return () => ipcRenderer.removeListener("recording-pause-shortcut-unavailable", listener);
+	},
 	onTogglePauseRecordingFromShortcut: (callback: () => void) => {
 		const listener = () => callback();
 		ipcRenderer.on("toggle-pause-recording-from-shortcut", listener);

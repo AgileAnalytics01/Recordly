@@ -30,6 +30,15 @@
 		"disabled": "暂停快捷键已关闭",
 		"unsupportedKey": "请使用字母、数字、功能键、空格键或方向键。",
 		"metaKeyUnsupported": "此快捷键不能包含 Windows 键。请使用 Ctrl 或 Alt。",
-		"controlKeyUnsupported": "此快捷键不能包含 Control 键。请使用 Command 或 Option。"
+		"controlKeyUnsupported": "此快捷键不能包含 Control 键。请使用 Command 或 Option。",
+		"unavailableWhileRecording": "无法为此录制启用 {{binding}}，可能有其他应用正在使用。请改用暂停按钮。",
+		"errors": {
+			"invalid": "快捷键无效。",
+			"unsupportedKey": "请使用字母、数字、功能键、空格键或方向键。",
+			"needsModifier": "请包含 Ctrl/Cmd 或 Alt/Option，以免快捷键干扰输入。",
+			"zoomMarkerConflict": "该快捷键已用于缩放标记。",
+			"inUse": "其他应用已在使用该快捷键。",
+			"saveFailed": "无法保存快捷键。"
+		}
 	}
 }

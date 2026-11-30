@@ -44,6 +44,7 @@ static constexpr auto kPopupLinger = std::chrono::seconds(3);
 // Only used if Windows refuses the window event hook.
 static constexpr DWORD kPopupFallbackPollMs = 100;
 static constexpr DWORD kCleanFrameRetryMs = 50;
+static constexpr int kMaxCleanFrameAttempts = 60;
 
 static RECT visibleWindowBounds(HWND hwnd) {
     RECT rect{};
@@ -72,20 +73,22 @@ struct PopupSearch {
 
 enum class PopupOwner { Target, OtherWindow, Unknown };
 
-// Follows the owner chain through other popups (a submenu is owned by its menu). Reaching a
-// visible ordinary window that isn't the target means the popup belongs to another window of
-// the app, such as a second document. No owner, or only hidden helper owners, is Unknown.
+// Follows the whole owner chain (a submenu is owned by its menu, a dialog's menu by the dialog).
+// Reaching the target anywhere in it means the popup is the target's. Otherwise, a visible
+// ordinary window in the chain means it belongs to another window of the app, such as a second
+// document. No owner, or only hidden helper owners, is Unknown.
 static PopupOwner popupOwner(HWND hwnd, HWND target) {
+    bool otherWindow = false;
     HWND current = GetWindow(hwnd, GW_OWNER);
     // Owner chains are short; the limit only guards against a malformed one.
     for (int depth = 0; current && depth < 32; ++depth) {
         if (current == target) return PopupOwner::Target;
         if (IsWindowVisible(current) && !(GetWindowLongPtrW(current, GWL_STYLE) & WS_POPUP)) {
-            return PopupOwner::OtherWindow;
+            otherWindow = true;
         }
         current = GetWindow(current, GW_OWNER);
     }
-    return PopupOwner::Unknown;
+    return otherWindow ? PopupOwner::OtherWindow : PopupOwner::Unknown;
 }
 
 static BOOL CALLBACK collectPopup(HWND hwnd, LPARAM param) {
@@ -615,6 +618,13 @@ void WgcSession::deliverPendingCleanFrame() {
         cleanFramePending_ = false;
         return;
     }
+    // Give up after a few seconds: an encoder that keeps refusing frames, or a window that
+    // never sends one, must not keep the watcher waking for the rest of the recording.
+    if (++cleanFrameAttempts_ > kMaxCleanFrameAttempts) {
+        std::cerr << "WARNING: Could not remove closed popups from the recording" << std::endl;
+        cleanFramePending_ = false;
+        return;
+    }
     if (!frameCallback_ || !windowCache_) return;
     const int64_t frameTimeHns = currentQpcHns();
     if (frameTimeHns <= lastDeliveredHns_ || frameTimeHns < resumeTimestampHns_) return;
@@ -739,7 +749,10 @@ void WgcSession::stopPopupCapture() {
         monitorPopups_.clear();
         // No monitor frame will remove popups from the last frame now. If a replacement
         // capture doesn't start, the window's popup-free image has to.
-        if (lastFrameHadPopups_) cleanFramePending_ = true;
+        if (lastFrameHadPopups_) {
+            cleanFrameAttempts_ = 0;
+            cleanFramePending_ = true;
+        }
     }
     try {
         if (session) session.Close();
@@ -764,6 +777,11 @@ void CALLBACK onPopupWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG idObje
 }
 
 void WgcSession::updatePopupCapture() {
+    // Retry a pending popup-free frame on every path out of here, early returns included.
+    struct CleanFrameRetry {
+        WgcSession* session;
+        ~CleanFrameRetry() { session->deliverPendingCleanFrame(); }
+    } cleanFrameRetry{this};
     if (!IsWindow(windowHandle_)) return;
 
     const auto now = std::chrono::steady_clock::now();
@@ -789,7 +807,6 @@ void WgcSession::updatePopupCapture() {
             !EqualRect(&info.rcMonitor, &popupMonitorRect_)) {
             startPopupCapture(monitor, info.rcMonitor);
         }
-        deliverPendingCleanFrame();
         return;
     }
     if (popupsOpen_) {
@@ -798,7 +815,6 @@ void WgcSession::updatePopupCapture() {
     } else if (popupPool_ && now >= popupLingerDeadline_) {
         stopPopupCapture();
     }
-    deliverPendingCleanFrame();
 }
 
 void WgcSession::watchPopups(std::promise<void>* ready) {

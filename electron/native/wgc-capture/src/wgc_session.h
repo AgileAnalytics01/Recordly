@@ -104,6 +104,7 @@ private:
     // The popup capture stopped while the last frame showed popups; the watcher thread
     // delivers the window's popup-free image until the encoder accepts it.
     std::atomic<bool> cleanFramePending_{false};
+    int cleanFrameAttempts_ = 0;
     int64_t lastDeliveredHns_ = 0;
 
     bool createD3DDevice();

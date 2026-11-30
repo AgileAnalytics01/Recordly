@@ -30,6 +30,15 @@
 		"disabled": "Duraklatma kısayolu kapatıldı",
 		"unsupportedKey": "Bir harf, rakam, işlev tuşu, Boşluk veya ok tuşu kullanın.",
 		"metaKeyUnsupported": "Windows tuşu bu kısayolda kullanılamaz. Ctrl veya Alt kullanın.",
-		"controlKeyUnsupported": "Control tuşu bu kısayolda kullanılamaz. Command veya Option kullanın."
+		"controlKeyUnsupported": "Control tuşu bu kısayolda kullanılamaz. Command veya Option kullanın.",
+		"unavailableWhileRecording": "{{binding}} bu kayıt için açılamadı. Başka bir uygulama kullanıyor olabilir. Bunun yerine duraklat düğmesini kullanın.",
+		"errors": {
+			"invalid": "Geçersiz kısayol.",
+			"unsupportedKey": "Bir harf, rakam, işlev tuşu, Boşluk veya ok tuşu kullanın.",
+			"needsModifier": "Kısayolun yazmayı engellememesi için Ctrl/Cmd veya Alt/Option ekleyin.",
+			"zoomMarkerConflict": "Bu kısayol zaten yakınlaştırma işaretleri için kullanılıyor.",
+			"inUse": "Bu kısayolu başka bir uygulama zaten kullanıyor.",
+			"saveFailed": "Kısayol kaydedilemedi."
+		}
 	}
 }

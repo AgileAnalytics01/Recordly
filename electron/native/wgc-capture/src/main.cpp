@@ -424,9 +424,11 @@ int wmain(int argc, wchar_t* argv[]) {
         }
 
         if (g_pauseRequested) {
-            if (config.windowHandle <= 0 || contentWidth <= 0 || contentHeight <= 0 ||
+            if (config.windowHandle <= 0) return true;
+            // Not retained, so a popup-free frame is offered again with the next monitor frame.
+            if (contentWidth <= 0 || contentHeight <= 0 ||
                 timestampHns < g_pauseStartTimestampHns || timestampHns <= pausedWindowFrame.timestampHns) {
-                return true;
+                return false;
             }
             // WGC does not emit another frame when a window becomes static before Resume.
             D3D11_TEXTURE2D_DESC sourceDesc{};

@@ -30,6 +30,15 @@
 		"disabled": "Atajo de pausa desactivado",
 		"unsupportedKey": "Usa una letra, un número, una tecla de función, Espacio o una flecha.",
 		"metaKeyUnsupported": "La tecla Windows no puede formar parte de este atajo. Usa Ctrl o Alt.",
-		"controlKeyUnsupported": "La tecla Control no puede formar parte de este atajo. Usa Comando u Opción."
+		"controlKeyUnsupported": "La tecla Control no puede formar parte de este atajo. Usa Comando u Opción.",
+		"unavailableWhileRecording": "No se pudo activar {{binding}} para esta grabación. Puede que otra app lo esté usando. Usa el botón de pausa.",
+		"errors": {
+			"invalid": "Atajo no válido.",
+			"unsupportedKey": "Usa una letra, un número, una tecla de función, Espacio o una flecha.",
+			"needsModifier": "Incluye Ctrl/Cmd o Alt/Opción para que el atajo no interfiera al escribir.",
+			"zoomMarkerConflict": "Ese atajo ya se usa para los marcadores de zoom.",
+			"inUse": "Otra app ya usa ese atajo.",
+			"saveFailed": "No se pudo guardar el atajo."
+		}
 	}
 }

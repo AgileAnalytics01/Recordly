@@ -727,6 +727,7 @@ interface Window {
 		}>;
 		onStopRecordingFromTray: (callback: () => void) => () => void;
 		onTogglePauseRecordingFromShortcut?: (callback: () => void) => () => void;
+		onRecordingPauseShortcutUnavailable?: (callback: (binding: string) => void) => () => void;
 		getRecordingShortcuts?: () => Promise<
 			import("../src/lib/globalShortcut").RecordingShortcuts
 		>;
@@ -734,7 +735,11 @@ interface Window {
 			binding: import("../src/lib/globalShortcut").GlobalShortcutBinding | null,
 		) => Promise<
 			| { success: true; shortcuts: import("../src/lib/globalShortcut").RecordingShortcuts }
-			| { success: false; error: string }
+			| {
+					success: false;
+					error: string;
+					code: import("../src/lib/globalShortcut").GlobalShortcutErrorCode;
+			  }
 		>;
 		onRecordingShortcutsChanged?: (
 			callback: (shortcuts: import("../src/lib/globalShortcut").RecordingShortcuts) => void,

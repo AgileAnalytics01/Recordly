@@ -8,10 +8,11 @@ import { useRecordingShortcuts } from "@/hooks/useRecordingShortcuts";
 import {
 	DEFAULT_PAUSE_RECORDING_SHORTCUT,
 	formatGlobalShortcut,
+	GLOBAL_SHORTCUT_ERROR_MESSAGES,
 	type GlobalShortcutBinding,
+	globalShortcutErrorCode,
 	globalShortcutsEqual,
 	keyFromEvent,
-	validateGlobalShortcut,
 	ZOOM_MARKER_SHORTCUT,
 } from "@/lib/globalShortcut";
 import { claimShortcutCapture } from "@/lib/shortcutCapture";
@@ -35,7 +36,7 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 		try {
 			const result = await api(binding);
 			if (!result.success) {
-				toast.error(result.error);
+				toast.error(t(`recording.errors.${result.code}`, result.error));
 				return;
 			}
 			setShortcuts(result.shortcuts);
@@ -109,9 +110,11 @@ export function RecordingShortcutsSettings({ active = true }: { active?: boolean
 				...(event.altKey ? { alt: true } : {}),
 				...(event.shiftKey ? { shift: true } : {}),
 			};
-			const invalid = validateGlobalShortcut(binding);
+			const invalid = globalShortcutErrorCode(binding);
 			if (invalid) {
-				toast.error(invalid);
+				toast.error(
+					t(`recording.errors.${invalid}`, GLOBAL_SHORTCUT_ERROR_MESSAGES[invalid]),
+				);
 				return;
 			}
 			void save(binding);
