@@ -87,7 +87,58 @@ twice.
   `2` (1.5x) instead of upstream's `3` (1.8x), so a fresh install starts at
   1.5x.
 
-### 5. English strings
+### 5. Windows recording start sync
+
+- The stale-first-frame clamp in `electron/native/wgc-capture/src/main.cpp`
+  (window recordings starting at the window's last repaint, so mic audio and
+  clicks landed seconds late) is upstream now, so this fork no longer carries
+  it.
+- `src/hooks/startNativeRecorder.ts` (+ test): native capture is paused while
+  the webcam opens and resumed right before the recording UI appears.
+
+### 6. Audio level indicators
+
+- Recording HUD: `src/components/launch/RecordingMicLevel.tsx` shows a live
+  mic level next to the timer while recording with the mic on. It opens its
+  own monitor stream on the same device (reusing `useAudioLevelMeter`) and
+  turns red with "No sound from the microphone" after 4 s of silence or if
+  the mic can't be opened. The monitor stream stays open while paused (only
+  the level is hidden), so a resume never reopens the mic on a different
+  default device than the recording holds. Wired in `RecordingControls.tsx`,
+  `LaunchWindow.tsx`, styles in `LaunchWindow.module.css`; key
+  `capture.micNoSignal` in every supported locale.
+- Editor timeline: the recording's own audio rows ("Source", or "Source
+  System" / "Source Mic" when the mic was saved as a separate file) always
+  show under the clip row. Upstream only showed them when a clip's
+  `showSourceAudio` flag was set, and nothing in the UI sets it. Changed in
+  `EditorTimelinePanel.tsx`, `TimelineCanvasRows.tsx` and `TimelineEditor.tsx`
+  (source volume button). Drop this if upstream adds a visible toggle.
+- `AudioWaveform.tsx` (`highlightSilence`, `findSilentRuns`, + test): shades
+  stretches of 1 s or more below about -40 dBFS in amber on those rows.
+- UI tests: `tests/ui/recording-mic-level.spec.ts`,
+  `tests/ui/waveform-viewport.spec.ts` (silence case).
+
+### 7. Popups in Windows window recordings
+
+Recording a single window on Windows left out dropdown lists, context menus
+and tooltips: Windows Graphics Capture records only the chosen window, and
+those are separate popup windows.
+
+- `electron/native/wgc-capture/src/wgc_session.cpp` / `.h`: a window event
+  hook (`SetWinEventHook`, limited to the recorded app's process) reports
+  when its windows are shown or hidden, so nothing runs while no popup comes
+  or goes. While a popup is open over the window, a monitor capture runs
+  alongside and the popup's area is copied from it into the window frame. It
+  stops 3 seconds after the last popup closes. Popups are visible,
+  captionless, non-resizable `WS_POPUP` windows of the same process that sit
+  above the window. Without an open popup, window frames go to the encoder
+  untouched. If the monitor capture can't start, the window is still
+  recorded without popups.
+- `electron/native/wgc-capture/CMakeLists.txt`: links `dwmapi`.
+
+Drop this once upstream records popups in window captures.
+
+### 8. English strings
 
 New keys live in `src/i18n/locales/en/` (`editor.json`,
 `notifications.json`, `shortcuts.json`, `ui.json`). Other locales fall back to
@@ -124,7 +175,9 @@ Then build Windows with the **Build Electron App** workflow
 (`.github/workflows/build.yml`, manual run on this branch). Download the
 `windows-x64-release` artifact and check by hand: the pause hotkey and
 changing it in Settings, using the app without signing in, "Record & add",
-and new zooms starting at 1.5x.
+mic audio and clicks lining up with the video in a window recording,
+the mic level in the recording HUD, audio rows with silent stretches shaded
+in the editor, and new zooms starting at 1.5x.
 
 ## History note
 
