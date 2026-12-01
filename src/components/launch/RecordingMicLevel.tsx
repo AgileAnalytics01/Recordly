@@ -22,15 +22,18 @@ interface RecordingMicLevelProps {
  */
 export function RecordingMicLevel({ deviceId, paused }: RecordingMicLevelProps) {
 	const t = useScopedT("capture");
+	// Stays enabled while paused: the meter keeps the stream it opened next to the
+	// recording's own, so a resume never reopens the mic. Reopening "default" after the
+	// system default changed mid-pause would meter a different device than the recording's.
 	const { level, status } = useAudioLevelMeter({
-		enabled: !paused,
+		enabled: true,
 		deviceId: deviceId && deviceId !== "default" ? deviceId : undefined,
 		smoothingFactor: 0.5,
 	});
 	const [silentSince, setSilentSince] = useState<number | null>(null);
 	const [warning, setWarning] = useState(false);
 
-	const isSilent = status === "monitoring" && level < SILENT_LEVEL;
+	const isSilent = !paused && status === "monitoring" && level < SILENT_LEVEL;
 	useEffect(() => {
 		if (!isSilent) {
 			setSilentSince(null);
