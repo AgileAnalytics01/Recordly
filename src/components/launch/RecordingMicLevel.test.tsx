@@ -13,9 +13,13 @@ vi.mock("@/hooks/useAudioLevelMeter", () => ({
 }));
 vi.mock("@/contexts/I18nContext", () => ({ useScopedT: () => (key: string) => key }));
 
-function meterOptionsFor(deviceId: string | undefined, paused: boolean) {
+function meterOptionsFor(
+	deviceId: string | undefined,
+	paused: boolean,
+	track?: MediaStreamTrack | null,
+) {
 	meterCalls.length = 0;
-	renderToString(createElement(RecordingMicLevel, { deviceId, paused }));
+	renderToString(createElement(RecordingMicLevel, { deviceId, track, paused }));
 	return meterCalls.at(-1);
 }
 
@@ -33,6 +37,14 @@ describe("recording HUD mic meter", () => {
 	it("meters an explicitly selected microphone exactly, paused or not", () => {
 		expect(meterOptionsFor("usb-mic", false)?.deviceId).toBe("usb-mic");
 		expect(meterOptionsFor("usb-mic", true)).toEqual(meterOptionsFor("usb-mic", false));
+	});
+
+	it("meters the recording's own mic track when capture opened one", () => {
+		const track = { id: "recorded" } as MediaStreamTrack;
+		expect(meterOptionsFor(undefined, false, track)?.track).toBe(track);
+		expect(meterOptionsFor(undefined, true, track)).toEqual(
+			meterOptionsFor(undefined, false, track),
+		);
 	});
 
 	it("shows no level while paused", () => {

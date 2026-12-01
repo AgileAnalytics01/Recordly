@@ -13,6 +13,7 @@ interface RecordingControlsProps {
 	elapsed: number;
 	microphoneEnabled?: boolean;
 	microphoneDeviceId?: string;
+	microphoneTrack?: MediaStreamTrack | null;
 	onPauseResume: () => void;
 	onStopRecording: () => void;
 	onCancelRecording: () => void | Promise<unknown>;
@@ -25,6 +26,7 @@ export function RecordingControls({
 	elapsed,
 	microphoneEnabled = false,
 	microphoneDeviceId,
+	microphoneTrack,
 	onPauseResume,
 	onStopRecording,
 	onCancelRecording,
@@ -59,7 +61,11 @@ export function RecordingControls({
 				</span>
 			</div>
 			{microphoneEnabled && (
-				<RecordingMicLevel deviceId={microphoneDeviceId} paused={paused} />
+				<RecordingMicLevel
+					deviceId={microphoneDeviceId}
+					track={microphoneTrack}
+					paused={paused}
+				/>
 			)}
 			<span aria-hidden="true" className={styles.captureDivider} />
 			<Tooltip>

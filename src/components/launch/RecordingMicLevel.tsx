@@ -13,6 +13,8 @@ const BAR_THRESHOLDS = [3, 12, 25, 40, 60];
 
 interface RecordingMicLevelProps {
 	deviceId?: string;
+	/** The recording's own mic track; when set, the meter reads a clone of it. */
+	track?: MediaStreamTrack | null;
 	paused: boolean;
 }
 
@@ -20,13 +22,15 @@ interface RecordingMicLevelProps {
  * Live microphone level shown in the recording HUD, so it is obvious while
  * recording whether the mic is picking anything up.
  */
-export function RecordingMicLevel({ deviceId, paused }: RecordingMicLevelProps) {
+export function RecordingMicLevel({ deviceId, track, paused }: RecordingMicLevelProps) {
 	const t = useScopedT("capture");
-	// Stays enabled while paused: the meter keeps the stream it opened next to the
-	// recording's own, so a resume never reopens the mic. Reopening "default" after the
-	// system default changed mid-pause would meter a different device than the recording's.
+	// With a browser-captured mic the meter reads a clone of the recorded track, so it
+	// shows exactly the device being recorded, whatever the system default does. A native
+	// mic has no track here, so the meter opens the same device ID. It stays enabled while
+	// paused so a resume never reopens the mic on a default that changed mid-pause.
 	const { level, status } = useAudioLevelMeter({
 		enabled: true,
+		track,
 		deviceId: deviceId && deviceId !== "default" ? deviceId : undefined,
 		smoothingFactor: 0.5,
 	});
